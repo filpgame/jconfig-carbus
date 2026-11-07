@@ -1,0 +1,4 @@
+jdk:
+  - openjdk21
+install:
+  - ./gradlew --no-parallel :vdbus-client:publishToMavenLocal :carbus:publishToMavenLocal :catalog:publishToMavenLocal

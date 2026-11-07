@@ -1,0 +1,12 @@
+jconfig-carbus
+Copyright 2026 Felipe Rodrigues
+
+This product is not affiliated with, endorsed by or supported by Desay SV,
+Chery, Jaecoo or Omoda. "Desay SV", "Chery", "Jaecoo" and "Omoda" are
+trademarks of their respective owners and are used only to identify the
+hardware this library talks to.
+
+The Java sources under vdbus-client/src/main/java/com/desaysv/ mirror the
+client API that Desay SV head units ship in /system/framework/vdbus.jar.
+They keep the vendor's package and class names because the head unit
+services unmarshal Parcelable payloads by class name.
