@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import com.desaysv.ivi.vdb.event.VDEvent;
-import com.desaysv.ivi.vdb.event.base.VDKey;
 
 public class VDMediaType implements Parcelable {
     public static final Parcelable.Creator<VDMediaType> CREATOR = new Parcelable.Creator<VDMediaType>() {
@@ -19,6 +18,7 @@ public class VDMediaType implements Parcelable {
         }
     };
     private int mMediaType;
+    private int mVdsLastSource;
 
     @Override
     public int describeContents() {
@@ -26,6 +26,25 @@ public class VDMediaType implements Parcelable {
     }
 
     public VDMediaType() {
+    }
+
+    protected VDMediaType(Parcel parcel) {
+        this.mMediaType = parcel.readInt();
+        this.mVdsLastSource = parcel.readInt();
+    }
+
+    @Override
+    public void writeToParcel(Parcel parcel, int i) {
+        parcel.writeInt(this.mMediaType);
+        parcel.writeInt(this.mVdsLastSource);
+    }
+
+    public int getVdsLastSource() {
+        return this.mVdsLastSource;
+    }
+
+    public void putVdsLastSource(int i) {
+        this.mVdsLastSource = i;
     }
 
     public int getMediaType() {
@@ -36,21 +55,8 @@ public class VDMediaType implements Parcelable {
         this.mMediaType = i;
     }
 
-    protected VDMediaType(Parcel parcel) {
-        readFromParcel(parcel);
-    }
-
-    @Override
-    public void writeToParcel(Parcel parcel, int i) {
-        parcel.writeInt(this.mMediaType);
-    }
-
-    private void readFromParcel(Parcel parcel) {
-        this.mMediaType = parcel.readInt();
-    }
-
     public String toString() {
-        return "VDMediaType{mediaType=" + this.mMediaType + "}";
+        return "VDMediaType{mediaType=" + this.mMediaType + "mVdsLastSource=" + this.mVdsLastSource + "}";
     }
 
     public static VDMediaType getValue(VDEvent vDEvent) {
@@ -58,13 +64,13 @@ public class VDMediaType implements Parcelable {
             return null;
         }
         vDEvent.getPayload().setClassLoader(VDMediaType.class.getClassLoader());
-        return (VDMediaType) vDEvent.getPayload().getParcelable(VDKey.TYPE);
+        return (VDMediaType) vDEvent.getPayload().getParcelable("type");
     }
 
     public static Bundle createPayload(VDMediaType vDMediaType) {
         Bundle bundle = new Bundle();
         bundle.setClassLoader(VDMediaType.class.getClassLoader());
-        bundle.putParcelable(VDKey.TYPE, vDMediaType);
+        bundle.putParcelable("type", vDMediaType);
         return bundle;
     }
 

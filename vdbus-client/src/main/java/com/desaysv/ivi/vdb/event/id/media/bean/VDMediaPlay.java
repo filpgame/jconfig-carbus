@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import com.desaysv.ivi.vdb.event.VDEvent;
-import com.desaysv.ivi.vdb.event.base.VDKey;
 
 public class VDMediaPlay implements Parcelable {
     public static final Parcelable.Creator<VDMediaPlay> CREATOR = new Parcelable.Creator<VDMediaPlay>() {
@@ -18,6 +17,7 @@ public class VDMediaPlay implements Parcelable {
             return new VDMediaPlay[i];
         }
     };
+    private long actions;
     private VDMediaPlayActionInfo mediaPlayActionInfo;
     private int mediaType;
     private int playAction;
@@ -72,6 +72,14 @@ public class VDMediaPlay implements Parcelable {
         this.searchStatus = i;
     }
 
+    public long getActions() {
+        return this.actions;
+    }
+
+    public void setActions(long j) {
+        this.actions = j;
+    }
+
     protected VDMediaPlay(Parcel parcel) {
         readFromParcel(parcel);
     }
@@ -82,6 +90,7 @@ public class VDMediaPlay implements Parcelable {
         parcel.writeInt(this.playStatus);
         parcel.writeInt(this.playAction);
         parcel.writeInt(this.searchStatus);
+        parcel.writeLong(this.actions);
         parcel.writeParcelable(this.mediaPlayActionInfo, i);
     }
 
@@ -90,11 +99,12 @@ public class VDMediaPlay implements Parcelable {
         this.playStatus = parcel.readInt();
         this.playAction = parcel.readInt();
         this.searchStatus = parcel.readInt();
+        this.actions = parcel.readLong();
         this.mediaPlayActionInfo = (VDMediaPlayActionInfo) parcel.readParcelable(VDMediaPlayActionInfo.class.getClassLoader());
     }
 
     public String toString() {
-        return "VDMediaPlay{mediaType=" + this.mediaType + ", playStatus=" + this.playStatus + ", playAction=" + this.playAction + ", searchStatus=" + this.searchStatus + ", mMediaPlayActionInfo=" + this.mediaPlayActionInfo + "}";
+        return "VDMediaPlay{mediaType=" + this.mediaType + ", playStatus=" + this.playStatus + ", playAction=" + this.playAction + ", actions=" + this.actions + ", searchStatus=" + this.searchStatus + ", mMediaPlayActionInfo=" + this.mediaPlayActionInfo + "}";
     }
 
     public static VDMediaPlay getValue(VDEvent vDEvent) {
@@ -102,13 +112,13 @@ public class VDMediaPlay implements Parcelable {
             return null;
         }
         vDEvent.getPayload().setClassLoader(VDMediaPlay.class.getClassLoader());
-        return (VDMediaPlay) vDEvent.getPayload().getParcelable(VDKey.STATUS);
+        return (VDMediaPlay) vDEvent.getPayload().getParcelable("status");
     }
 
     public static Bundle createPayload(VDMediaPlay vDMediaPlay) {
         Bundle bundle = new Bundle();
         bundle.setClassLoader(VDMediaPlay.class.getClassLoader());
-        bundle.putParcelable(VDKey.STATUS, vDMediaPlay);
+        bundle.putParcelable("status", vDMediaPlay);
         return bundle;
     }
 

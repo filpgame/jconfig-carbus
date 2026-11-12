@@ -51,19 +51,28 @@ boot" broadcast, and the service's `REBOOT` reply re-enters `bindService()`). Ch
 Unresolvable services and system services (obtained from `ServiceManager`, never started) are
 left unrestricted, because the probe cannot prove anything about them.
 
-## The vendor jar on the device wins
+## Ship the vendor client with your app
 
-On the car, `com.desaysv.*` classes resolve from `/system/framework/vdbus.jar` (the boot
-classpath) before the copy in your APK. A member that differs between the two only fails at
-runtime, as `IllegalAccessError`, `NoSuchFieldError` or `NoSuchMethodError`. `CarEventClient`
-and the `CarInfoProxy` facade catch `LinkageError` and turn it into an error value; if you
-call `VDBus` directly, catch it yourself.
+`carbus` reaches the car through the `com.desaysv.*` classes in `vdbus-client`. On the Jaecoo 7
+(T1EJ) firmware no copy of them is on the boot classpath or declared as a shared library:
+every vendor app carries its own. An app that packages `carbus` without `vdbus-client` (easy
+to do when consuming the AARs as files instead of through Gradle metadata) builds and runs,
+and then reads nothing: the facade finds no vendor class and latches to "unavailable". Check
+that `com.desaysv.ivi.extra.project.carinfo.proxy.CarInfoProxy` is in your APK.
+
+The beans are unmarshalled field by field against the *service's* copy, so a bean whose layout
+differs from the service on your head unit misreads silently or throws
+`BadParcelableException`. Should a head unit put its own copy of these classes ahead of
+yours, a member that differs fails only at runtime, as `IllegalAccessError`,
+`NoSuchFieldError` or `NoSuchMethodError`. `CarEventClient`, `VdbusCarMedia` and the
+`CarInfoProxy` facade catch `LinkageError` and runtime failures and turn them into an error
+value; if you call `VDBus` directly, catch them yourself.
 
 ## R8 must not optimise `com.desaysv.**`
 
-The device's `vdbus.jar` can declare fields `private` where the bundled copy says `public`. If
-R8 inlines a bundled getter, it becomes a direct field read that throws `IllegalAccessError`
-on the head unit. The consumer rules shipped with `vdbus-client` keep every vendor class and
+A head unit that loads its own copy of these classes can declare fields `private` where the
+bundled copy says `public`. If R8 inlines a bundled getter, it becomes a direct field read that
+throws `IllegalAccessError` there, and the beans are found by class name in any case. The consumer rules shipped with `vdbus-client` keep every vendor class and
 member; never add `allowoptimization` for them.
 
 ## Listener before bind
