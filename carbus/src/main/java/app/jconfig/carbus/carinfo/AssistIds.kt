@@ -57,3 +57,38 @@ object AssistIds {
     /** Whether [raw] read from [ITEM_POWER_MODE] means the ignition is on (2 or 3). */
     fun ignitionOn(raw: Int?): Boolean = raw == 2 || raw == 3
 }
+
+/**
+ * Forward collision warning, `ID_CAR_FCW_SENSITIVITY` (36) in [AssistIds.MODULE]: one item with
+ * two values, `[switch, sensitivity]`. It is read with `getItemValues` and written with
+ * `sendItemValues`. The switch reads 1 for on and is written 1 = on / 2 = off; the sensitivity
+ * is 2 = near, 1 = standard, 3 = far in both directions, and must be sent along with the
+ * switch. The stock page gates the switch like emergency braking (ignition on, below
+ * [AssistIds.AEB_MAX_SPEED_KMH]).
+ */
+enum class FcwLevel(private val sensitivity: Int?) {
+    OFF(null), NEAR(2), STANDARD(1), FAR(3);
+
+    /** The two values to write; [OFF] keeps [current]'s sensitivity (standard when unknown). */
+    fun command(current: FcwLevel?): IntArray = intArrayOf(
+        if (this == OFF) AssistIds.COMMAND_OFF else AssistIds.COMMAND_ON,
+        sensitivity ?: current?.sensitivity ?: STANDARD_CODE,
+    )
+
+    companion object {
+        const val ITEM = 36
+        private const val STANDARD_CODE = 1
+
+        /** Null for a failed read or values outside the table. A sensitivity of 0 reads as standard. */
+        fun of(values: IntArray): FcwLevel? {
+            if (values.size != 2) return null
+            if (values[0] != 1) return OFF
+            return when (values[1]) {
+                0, 1 -> STANDARD
+                2 -> NEAR
+                3 -> FAR
+                else -> null
+            }
+        }
+    }
+}

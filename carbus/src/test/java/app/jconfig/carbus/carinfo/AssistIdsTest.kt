@@ -28,4 +28,26 @@ class AssistIdsTest {
         assertThat(listOf(0, 1, 2, 3, 6, null).map(ClimatePanelSpec::isShowing))
             .containsExactly(false, true, false, true, false, false).inOrder()
     }
+
+    @Test
+    fun `collision warning reads and writes switch plus sensitivity`() {
+        assertThat(FcwLevel.of(intArrayOf(1, 2))).isEqualTo(FcwLevel.NEAR)
+        assertThat(FcwLevel.of(intArrayOf(1, 0))).isEqualTo(FcwLevel.STANDARD)
+        assertThat(FcwLevel.of(intArrayOf(2, 3))).isEqualTo(FcwLevel.OFF)
+        assertThat(FcwLevel.of(intArrayOf(1))).isNull()
+        assertThat(FcwLevel.FAR.command(FcwLevel.OFF).toList()).containsExactly(1, 3).inOrder()
+        // Off keeps the sensitivity the car has.
+        assertThat(FcwLevel.OFF.command(FcwLevel.NEAR).toList()).containsExactly(2, 2).inOrder()
+        assertThat(FcwLevel.OFF.command(null).toList()).containsExactly(2, 1).inOrder()
+    }
+
+    @Test
+    fun `climate buttons decode their own status codes`() {
+        assertThat(ClimateSwitch.AC.isOn(1)).isTrue()
+        assertThat(ClimateSwitch.AC.isOn(2)).isFalse()
+        assertThat(ClimateSwitch.RECIRCULATION.isOn(0)).isTrue()
+        assertThat(ClimateSwitch.SYNC.isOn(1)).isFalse()
+        assertThat(ClimateSwitch.SYNC.isOn(null)).isNull()
+        assertThat(ClimateSwitch.SYNC.command(true)).isEqualTo(1)
+    }
 }

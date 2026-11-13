@@ -86,7 +86,11 @@ class MockCarBus : CarBus {
 
     private fun commandStatus(module: Int, id: Int): Map<Int, Int>? = when (module) {
         VDEventCarInfo.MODULE_HVAC ->
-            RECIRCULATION_COMMAND_STATUS.takeIf { id == HvacID.ID_AC_CIRCULATION_MODE }
+            when (id) {
+                HvacID.ID_AC_CIRCULATION_MODE -> RECIRCULATION_COMMAND_STATUS
+                HvacID.ID_AC_DUAL_MODE -> SYNC_COMMAND_STATUS
+                else -> null
+            }
         VDEventCarInfo.MODULE_CAR_SETTING ->
             AUTO_HOLD_COMMAND_STATUS.takeIf { id == CarSettingID.ID_CAR_AUTO_HOLD }
         VDEventCarInfo.MODULE_NEW_ENERGY -> when (id) {
@@ -111,6 +115,7 @@ class MockCarBus : CarBus {
         val RECYCLE_COMMAND_STATUS = mapOf(1 to 2, 2 to 1, 3 to 0)
         val SOC_COMMAND_STATUS = mapOf(1 to 0, 2 to 1, 4 to 3)
         val RECIRCULATION_COMMAND_STATUS = mapOf(1 to 0, 2 to 2)
+        val SYNC_COMMAND_STATUS = mapOf(1 to 0, 2 to 1)
         val AUTO_HOLD_COMMAND_STATUS = mapOf(1 to 1, 2 to 0)
         val EPB_COMMAND_STATUS = mapOf(1 to 0, 2 to 1)
         const val DEFAULT_CABIN_TEMP_CELSIUS = 22
