@@ -55,12 +55,15 @@ object RangeCodec {
         be16(values)?.takeIf { it < ELECTRIC_RANGE_UNAVAILABLE }
 
     /**
-     * [TelemetryIds.ITEM_FUEL_PERCENT]: fuel level %. The payload width is unconfirmed (no
-     * stock app reads it), so the first array byte, else the single read, is taken when it is
-     * a plausible percentage. Check against the cluster before relying on it.
+     * [TelemetryIds.ITEM_FUEL_PERCENT]: fuel level %. No stock app reads it, so the encoding
+     * is inferred from the car: with the tank around 40 to 50 % the first byte read 1, which
+     * fits two bytes, big-endian, in tenths of a percent (0x01C2 = 45.0 %) and nothing else
+     * tried. A one-byte payload, or the single read, is taken as a plain percentage.
      */
-    fun fuelPercent(values: IntArray, single: Int?): Int? =
-        (values.firstOrNull() ?: single)?.takeIf { it in 0..100 }
+    fun fuelPercent(values: IntArray, single: Int?): Int? {
+        val percent = if (values.size >= 2) (be16(values)!! + 5) / 10 else values.firstOrNull() ?: single
+        return percent?.takeIf { it in 0..100 }
+    }
 }
 
 private const val UNAVAILABLE = 255

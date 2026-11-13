@@ -43,6 +43,9 @@ class AssistIdsTest {
 
     @Test
     fun `climate buttons decode their own status codes`() {
+        assertThat(ClimateSwitch.POWER.item).isEqualTo(18)
+        assertThat(ClimateSwitch.AC.item).isEqualTo(1)
+        assertThat(ClimateSwitch.AUTO.isOn(1)).isTrue()
         assertThat(ClimateSwitch.AC.isOn(1)).isTrue()
         assertThat(ClimateSwitch.AC.isOn(2)).isFalse()
         assertThat(ClimateSwitch.RECIRCULATION.isOn(0)).isTrue()

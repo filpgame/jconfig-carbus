@@ -41,6 +41,10 @@ class EnergyItemsTest {
         assertThat(RangeCodec.fuelPercent(intArrayOf(45), null)).isEqualTo(45)
         assertThat(RangeCodec.fuelPercent(IntArray(0), 60)).isEqualTo(60)
         assertThat(RangeCodec.fuelPercent(intArrayOf(200), null)).isNull()
+        // Two bytes are tenths of a percent: reading only the first byte gave "1 %" on the car.
+        assertThat(RangeCodec.fuelPercent(intArrayOf(0x01, 0xC2), 1)).isEqualTo(45)
+        assertThat(RangeCodec.fuelPercent(intArrayOf(0x03, 0xE8), null)).isEqualTo(100)
+        assertThat(RangeCodec.fuelPercent(intArrayOf(0x10, 0x00), null)).isNull()
     }
 
     @Test
