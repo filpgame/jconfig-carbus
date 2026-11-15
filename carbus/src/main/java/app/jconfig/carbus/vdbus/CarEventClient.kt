@@ -21,10 +21,10 @@ sealed class EventValue {
  *  containment, so callers never need their own try/catch.
  *
  *  Contained failures are [RuntimeException]s from VDBus and [LinkageError]s
- *  such as `IllegalAccessError` or `NoSuchFieldError`: the vendored
- *  `com.desaysv` classes resolve against the head unit's
- *  `/system/framework/vdbus.jar` at runtime, and a member mismatch there only
- *  surfaces on first use, often from a background poll. Every other [Error]
+ *  such as `IllegalAccessError` or `NoSuchFieldError`: where a head unit
+ *  loads its own copy of the `com.desaysv` classes ahead of the vendored one,
+ *  a member mismatch only surfaces on first use, often from a background poll.
+ *  Every other [Error]
  *  (for example [OutOfMemoryError]) still propagates.
  *
  *  Every public method except the high-rate [pollRawValue] is wrapped in

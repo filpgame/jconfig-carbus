@@ -56,6 +56,61 @@ val tripKm = ReadOnlyCounters.distanceAfterRunningKm(bus)
 val kwhPer100 = ReadOnlyCounters.powerAfterRunning(bus)
 ```
 
+## Range and energy
+
+```kotlin
+val t = TelemetryController(bus).read()
+val totalKm = listOfNotNull(t.rangeKm, t.electricRangeKm).sum()   // fuel + electric, as the head unit shows
+
+val fuel = RangeCodec.fuelPercent(
+    bus.getItemValues(VDEventCarInfo.MODULE_READONLY_INFO, TelemetryIds.ITEM_FUEL_PERCENT),
+    bus.getItemValueOrNull(VDEventCarInfo.MODULE_READONLY_INFO, TelemetryIds.ITEM_FUEL_PERCENT),
+)
+
+val regen = RegenLevel.fromStatus(bus.getItemValueOrNull(NEW_ENERGY, NewEnergyIds.ITEM_ENERGY_RECYCLE_LEVEL))
+bus.sendItemValue(NEW_ENERGY, NewEnergyIds.ITEM_ENERGY_RECYCLE_LEVEL, RegenLevel.HIGH.command)
+
+val mode = BatteryMode.fromStatus(bus.getItemValueOrNull(NEW_ENERGY, NewEnergyIds.ITEM_SOC_MANAGER_TYPE))
+```
+
+(`NEW_ENERGY` is `VDEventCarInfo.MODULE_NEW_ENERGY`.) Range items are byte arrays: read them
+with `getItemValues`, since a single-int read returns only the high byte.
+
+## Climate switches
+
+```kotlin
+val hvac = VDEventCarInfo.MODULE_HVAC
+val acOn = ClimateSwitch.AC.isOn(bus.getItemValueOrNull(hvac, ClimateSwitch.AC.item))
+bus.sendItemValue(hvac, ClimateSwitch.AC.item, ClimateSwitch.AC.command(on = true))
+
+bus.sendItemValue(hvac, FanSpec.ITEM_WRITE, 4)                    // blower level, FanSpec.MIN..MAX
+bus.sendItemValue(hvac, CabinTempSpec.ITEM_WRITE, CabinTempSpec.toRaw(21))
+```
+
+The car may raise its own climate panel in answer to a write. To dismiss it, watch
+`ClimatePanelSpec.ITEM_DISPLAY_ACTIVE` for a short while and, when
+`ClimatePanelSpec.isShowing(raw)`, write `ClimatePanelSpec.COMMAND_CLOSE` to it.
+
+## Driver assist
+
+Safety functions: the library adds no gate, so apply the stock UI's (see `AssistIds`) yourself,
+and only on an explicit user action.
+
+```kotlin
+val module = AssistIds.MODULE
+val ignition = AssistIds.ignitionOn(bus.getItemValueOrNull(VDEventCarInfo.MODULE_READONLY_INFO, AssistIds.ITEM_POWER_MODE))
+val speed = bus.getItemValueOrNull(VDEventCarInfo.MODULE_READONLY_INFO, TelemetryIds.ITEM_CAR_SPEED)
+val aebOn = AssistIds.isOn(AssistIds.ITEM_AEB, bus.getItemValueOrNull(module, AssistIds.ITEM_AEB))
+
+if (ignition && speed != null && speed < AssistIds.AEB_MAX_SPEED_KMH && userConfirmedSwitchOff) {
+    bus.sendItemValue(module, AssistIds.ITEM_AEB, AssistIds.command(on = false))
+}
+
+// Forward collision warning: one item, two values [switch, sensitivity].
+val fcw = FcwLevel.of(bus.getItemValues(module, FcwLevel.ITEM))
+bus.sendItemValues(module, FcwLevel.ITEM, FcwLevel.NEAR.command(current = fcw))
+```
+
 ## VDBus events
 
 ```kotlin
@@ -122,7 +177,47 @@ fun publish(title: String, artist: String) {
 }
 ```
 
-Check the bean's setters in `vdbus-client` (`com.desaysv.ivi.vdb.event.id.carlan.bean`).
+Check the bean's setters in `vdbus-client` (`com.desaysv.ivi.vdb.event.id.carlan.bean`). For the
+cluster's media card, `ClusterMedia` below already does this.
+
+## The head unit's media sources
+
+Bluetooth, USB, CarPlay, Android Auto and the built-in online apps have no Android
+`MediaSession`; read them from the vendor media service:
+
+```kotlin
+val media: CarMedia = VdbusCarMedia.create(applicationContext)   // MockCarMedia() on an emulator
+media.bind()                                                      // main thread, once
+
+// on a background thread, polled
+val state = media.read() ?: return               // null: nothing the car plays itself
+Log.i("media", "${state.source} ${state.track?.title} ${state.status} ${state.positionMs}/${state.durationMs}")
+media.send(state, CarMediaAction.NEXT)
+```
+
+Radio and DAB come back with no track and take no commands. Details in
+[How it works](how-it-works.md#3-media-sources-carmedia).
+
+## Instrument cluster
+
+Put your own track on the cluster's media card (the car only fills it from its own sources):
+
+```kotlin
+val cluster = ClusterMedia.create(applicationContext)
+cluster.bind()                                                    // main thread, once
+
+val cover = ClusterMedia.encodeCover(bitmap)                      // off the main thread
+cluster.showTrack(ClusterTrack(title = "Song", artist = "Artist", cover = cover))
+cluster.showProgress(playing = true, positionMs = 30_000, durationMs = 200_000)
+cluster.clear()                                                   // when playback stops
+```
+
+Each call returns `false` (and makes no vendor call) until `carlan` is `CONNECTED`. The car
+overwrites the card whenever its own source or audio focus changes.
+
+`ClusterNavigation` hands the cluster's navigation area to your app and back
+(`toCluster()` / `toCenter()`). It only sends the signals; starting your activity on the
+cluster's display is up to you.
 
 ## Run without a car
 
@@ -131,6 +226,7 @@ The mocks behave like a parked car:
 ```kotlin
 val bus: CarBus = MockCarBus()                                // seeded gear P, 22 °C, speed 0
 val events = CarEventClient(MockCarEventTransport())          // every domain CONNECTED
+val media: CarMedia = MockCarMedia()                          // a Bluetooth source with two tracks
 ```
 
 `MockBus` answers an unset id with `abs(id) % 100` and echoes what you set. `MockCarBus`

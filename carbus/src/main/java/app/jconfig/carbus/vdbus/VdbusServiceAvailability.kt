@@ -105,7 +105,7 @@ private const val ANDROID_TAG = "VdbusServiceAvailability"
 
 /**
  * Reads the domain table from the vendor library that is actually loaded at runtime
- * (the head unit's `vdbus.jar` wins over the vendored copy), so package names and
+ * (a head unit's own copy, where it has one, wins over the vendored copy), so package names and
  * actions match what `VDConnector` will start. Any failure yields an empty table,
  * which leaves every bind unrestricted.
  */

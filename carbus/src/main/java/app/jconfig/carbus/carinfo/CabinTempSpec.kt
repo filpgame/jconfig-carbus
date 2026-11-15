@@ -6,6 +6,12 @@ package app.jconfig.carbus.carinfo
  * the LO and HI sentinels one step outside it, and a raw 0 reads as LO.
  */
 object CabinTempSpec {
+    /** `ID_AC_TEMPERATURE_DRIVER`: read the driver temperature here. */
+    const val ITEM_READ = 10
+
+    /** `ID_AC_DRIVER_SET_TEMPERATURE`: write the driver temperature here (raw = °C − 15). */
+    const val ITEM_WRITE = 76
+
     const val MIN = 16
     const val MAX = 30
     const val STEP = 1
