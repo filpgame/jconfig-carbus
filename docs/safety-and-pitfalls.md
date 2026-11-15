@@ -53,12 +53,18 @@ left unrestricted, because the probe cannot prove anything about them.
 
 ## Ship the vendor client with your app
 
-`carbus` reaches the car through the `com.desaysv.*` classes in `vdbus-client`. On the Jaecoo 7
-(T1EJ) firmware no copy of them is on the boot classpath or declared as a shared library:
-every vendor app carries its own. An app that packages `carbus` without `vdbus-client` (easy
-to do when consuming the AARs as files instead of through Gradle metadata) builds and runs,
+`carbus` reaches the car through the `com.desaysv.*` classes in `vdbus-client`. The head unit
+does not provide them to other apps: on the Jaecoo 7 (T1EJ) firmware there is no
+`/system/framework/vdbus.jar`, no copy on the boot classpath and none declared as a shared
+library, because every vendor app carries its own. Linking against the device at runtime is
+therefore not an option; `vdbus-client` is a versioned copy of the client, and it has to be
+packaged into your APK.
+
+An app that packages `carbus` without `vdbus-client` (easy to do when consuming the AARs as
+files instead of through Gradle metadata, or when declaring it `compileOnly`) builds and runs,
 and then reads nothing: the facade finds no vendor class and latches to "unavailable". Check
-that `com.desaysv.ivi.extra.project.carinfo.proxy.CarInfoProxy` is in your APK.
+that `com.desaysv.ivi.extra.project.carinfo.proxy.CarInfoProxy` is in your APK (the
+[README](../README.md#the-vendor-client-goes-inside-your-apk) has a one-line check).
 
 The beans are unmarshalled field by field against the *service's* copy, so a bean whose layout
 differs from the service on your head unit misreads silently or throws
@@ -72,8 +78,9 @@ value; if you call `VDBus` directly, catch them yourself.
 
 A head unit that loads its own copy of these classes can declare fields `private` where the
 bundled copy says `public`. If R8 inlines a bundled getter, it becomes a direct field read that
-throws `IllegalAccessError` there, and the beans are found by class name in any case. The consumer rules shipped with `vdbus-client` keep every vendor class and
-member; never add `allowoptimization` for them.
+throws `IllegalAccessError` there, and the beans are found by class name in any case. The
+consumer rules shipped with `vdbus-client` keep every vendor class and member; never add
+`allowoptimization` for them.
 
 ## Listener before bind
 

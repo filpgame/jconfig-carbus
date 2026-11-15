@@ -7,6 +7,7 @@ trademarks of their respective owners and are used only to identify the
 hardware this library talks to.
 
 The Java sources under vdbus-client/src/main/java/com/desaysv/ mirror the
-client API that Desay SV head units ship in /system/framework/vdbus.jar.
-They keep the vendor's package and class names because the head unit
-services unmarshal Parcelable payloads by class name.
+client API that Desay SV's own head unit apps each bundle. The head unit
+does not offer that client to other apps, so this copy is packaged into the
+app that uses it. They keep the vendor's package and class names because the
+head unit services unmarshal Parcelable payloads by class name.

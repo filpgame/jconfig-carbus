@@ -152,8 +152,12 @@ class VdbusCarMedia internal constructor(
         if (!connected || !state.source.hasTrackInfo) return
         contained("control") {
             if (state.source.keyEvents) {
-                gateway.control(state.type, action.code, KEY_DOWN)
-                gateway.control(state.type, action.code, KEY_UP)
+                // A key-down left without its key-up would hold the key pressed on the phone.
+                try {
+                    gateway.control(state.type, action.code, KEY_DOWN)
+                } finally {
+                    gateway.control(state.type, action.code, KEY_UP)
+                }
             } else {
                 gateway.control(state.type, action.code, null)
             }

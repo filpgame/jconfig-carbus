@@ -41,7 +41,10 @@ object AssistIds {
     const val COMMAND_ON = 1
     const val COMMAND_OFF = 2
 
-    /** Power mode, in [VDEventCarInfo.MODULE_READONLY_INFO]; see [ignitionOn]. */
+    /**
+     * `ID_SYSTEM_POWER_MODE`, in [VDEventCarInfo.MODULE_READONLY_INFO]; see [ignitionOn]. Not
+     * [TelemetryIds.ITEM_POWER_MODE] (13, `ID_CAR_POWER_MODE`), which uses other codes.
+     */
     const val ITEM_POWER_MODE = 14
 
     /** The stock page refuses to switch emergency braking at or above this speed. */

@@ -26,8 +26,11 @@ class CarMediaTest {
 
         override fun playTime(type: Int): Pair<Int, Int>? = (5_000 to 60_000).also { calls += "time($type)" }
 
+        var failKeyDown = false
+
         override fun control(type: Int, action: Int, keyReason: Int?) {
             calls += "control($type,$action,$keyReason)"
+            if (failKeyDown && keyReason == VdbusCarMedia.KEY_DOWN) throw IllegalStateException("service side")
         }
     }
 
@@ -87,6 +90,14 @@ class CarMediaTest {
             assertThat(gateway.calls.takeLast(2))
                 .containsExactly("control($type,5,10)", "control($type,5,11)").inOrder()
         }
+    }
+
+    @Test
+    fun `the key up still goes out when the key down fails`() {
+        val gateway = FakeGateway(type = 18).apply { failKeyDown = true }
+        val media = media(gateway)
+        media.send(media.read()!!, CarMediaAction.NEXT)
+        assertThat(gateway.calls.takeLast(2)).containsExactly("control(18,5,10)", "control(18,5,11)").inOrder()
     }
 
     @Test
