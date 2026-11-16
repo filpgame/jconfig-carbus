@@ -87,7 +87,11 @@ bus.sendItemValue(hvac, FanSpec.ITEM_WRITE, 4)                    // blower leve
 bus.sendItemValue(hvac, CabinTempSpec.ITEM_WRITE, CabinTempSpec.toRaw(21))
 ```
 
-The car may raise its own climate panel in answer to a write. To dismiss it, watch
+Move the fan and the temperature one step per command, and never write the fan on
+`FanSpec.ITEM_READ`: that item is the stock climate panel's own control, and the car raises
+the panel when an app writes it.
+
+The car may still raise its own climate panel in answer to a write. To dismiss it, watch
 `ClimatePanelSpec.ITEM_DISPLAY_ACTIVE` for a short while and, when
 `ClimatePanelSpec.isShowing(raw)`, write `ClimatePanelSpec.COMMAND_CLOSE` to it.
 
