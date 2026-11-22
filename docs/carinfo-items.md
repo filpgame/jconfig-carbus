@@ -99,6 +99,8 @@ of them is an electric consumption.
 |---:|---|---|---|
 | 10 | `ID_AC_TEMPERATURE_DRIVER` | read: raw + 15 = °C (`CabinTempSpec`); raw 0 = LO | confirmed (3 points) |
 | 76 | `ID_AC_DRIVER_SET_TEMPERATURE` | write: °C − 15; range 16..30 °C | read offset confirmed, write unverified |
+| 13 | `ID_AC_TEMPERATURE_COPILOT` | passenger temperature read: raw + 15 = °C, as item 10 | inferred (the stock climate bar reads it with the driver's offset) |
+| 78 | `ID_AC_PASSENGER_SET_TEMPERATURE` | passenger write: °C − 15; used by the stock climate bar while the zones are split | inferred |
 | 12 | `ID_AC_BLOW_SPEED_LEVEL` | blower level 1..10 (read). The stock climate panel's own control: a write here sets the level but makes the car raise that panel | read inferred; panel on write seen on the car |
 | 77 | `ID_AC_SET_BLOW_LEVEL` | blower level 1..10 (write, `FanSpec`), one level per command | inferred; quiet single-step write not yet checked on the car |
 | 18 | `ID_AC_WORKING` | write 1 = on, 2 = off; reads 1 = on, 0 or 2 = off | inferred |

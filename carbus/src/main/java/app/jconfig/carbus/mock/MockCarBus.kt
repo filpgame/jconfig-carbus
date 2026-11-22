@@ -12,7 +12,7 @@ import com.desaysv.ivi.extra.project.carinfo.ReadOnlyID
 
 /**
  * In-memory [CarBus] for an emulator or a test. Seeds a parked car (gear P, speed 0, 22 °C),
- * models the read/write id aliases (cabin temp write 76 reads back on 10, blower write reads
+ * models the read/write id aliases (cabin temp write 76 reads back on 10, passenger write 78 on 13, blower write reads
  * back on 12) and translates command codes into the status codes the real car reports back
  * (recirculation, auto hold, EPB, regeneration, battery hold).
  */
@@ -20,6 +20,10 @@ class MockCarBus : CarBus {
     private val values = HashMap<Long, Int>().apply {
         put(
             key(VDEventCarInfo.MODULE_HVAC, HvacID.ID_AC_TEMPERATURE_DRIVER),
+            CabinTempSpec.toRaw(DEFAULT_CABIN_TEMP_CELSIUS)
+        )
+        put(
+            key(VDEventCarInfo.MODULE_HVAC, HvacID.ID_AC_TEMPERATURE_COPILOT),
             CabinTempSpec.toRaw(DEFAULT_CABIN_TEMP_CELSIUS)
         )
         put(
@@ -104,6 +108,7 @@ class MockCarBus : CarBus {
 
     private fun readAlias(id: Int): Int = when (id) {
         HvacID.ID_AC_DRIVER_SET_TEMPERATURE -> HvacID.ID_AC_TEMPERATURE_DRIVER
+        HvacID.ID_AC_PASSENGER_SET_TEMPERATURE -> HvacID.ID_AC_TEMPERATURE_COPILOT
         HvacID.ID_AC_SET_BLOW_LEVEL -> HvacID.ID_AC_BLOW_SPEED_LEVEL
         else -> id
     }
