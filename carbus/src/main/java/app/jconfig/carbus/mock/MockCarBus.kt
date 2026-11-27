@@ -12,7 +12,7 @@ import com.desaysv.ivi.extra.project.carinfo.ReadOnlyID
 
 /**
  * In-memory [CarBus] for an emulator or a test. Seeds a parked car (gear P, speed 0, 22 °C),
- * models the read/write id aliases (cabin temp write 76 reads back on 10, blower write reads
+ * models the read/write id aliases (cabin temp write 76 reads back on 10, passenger write 78 on 13, blower write reads
  * back on 12) and translates command codes into the status codes the real car reports back
  * (recirculation, auto hold, EPB, regeneration, battery hold).
  */
@@ -20,6 +20,10 @@ class MockCarBus : CarBus {
     private val values = HashMap<Long, Int>().apply {
         put(
             key(VDEventCarInfo.MODULE_HVAC, HvacID.ID_AC_TEMPERATURE_DRIVER),
+            CabinTempSpec.toRaw(DEFAULT_CABIN_TEMP_CELSIUS)
+        )
+        put(
+            key(VDEventCarInfo.MODULE_HVAC, HvacID.ID_AC_TEMPERATURE_COPILOT),
             CabinTempSpec.toRaw(DEFAULT_CABIN_TEMP_CELSIUS)
         )
         put(
@@ -86,7 +90,11 @@ class MockCarBus : CarBus {
 
     private fun commandStatus(module: Int, id: Int): Map<Int, Int>? = when (module) {
         VDEventCarInfo.MODULE_HVAC ->
-            RECIRCULATION_COMMAND_STATUS.takeIf { id == HvacID.ID_AC_CIRCULATION_MODE }
+            when (id) {
+                HvacID.ID_AC_CIRCULATION_MODE -> RECIRCULATION_COMMAND_STATUS
+                HvacID.ID_AC_DUAL_MODE -> SYNC_COMMAND_STATUS
+                else -> null
+            }
         VDEventCarInfo.MODULE_CAR_SETTING ->
             AUTO_HOLD_COMMAND_STATUS.takeIf { id == CarSettingID.ID_CAR_AUTO_HOLD }
         VDEventCarInfo.MODULE_NEW_ENERGY -> when (id) {
@@ -100,6 +108,7 @@ class MockCarBus : CarBus {
 
     private fun readAlias(id: Int): Int = when (id) {
         HvacID.ID_AC_DRIVER_SET_TEMPERATURE -> HvacID.ID_AC_TEMPERATURE_DRIVER
+        HvacID.ID_AC_PASSENGER_SET_TEMPERATURE -> HvacID.ID_AC_TEMPERATURE_COPILOT
         HvacID.ID_AC_SET_BLOW_LEVEL -> HvacID.ID_AC_BLOW_SPEED_LEVEL
         else -> id
     }
@@ -111,6 +120,7 @@ class MockCarBus : CarBus {
         val RECYCLE_COMMAND_STATUS = mapOf(1 to 2, 2 to 1, 3 to 0)
         val SOC_COMMAND_STATUS = mapOf(1 to 0, 2 to 1, 4 to 3)
         val RECIRCULATION_COMMAND_STATUS = mapOf(1 to 0, 2 to 2)
+        val SYNC_COMMAND_STATUS = mapOf(1 to 0, 2 to 1)
         val AUTO_HOLD_COMMAND_STATUS = mapOf(1 to 1, 2 to 0)
         val EPB_COMMAND_STATUS = mapOf(1 to 0, 2 to 1)
         const val DEFAULT_CABIN_TEMP_CELSIUS = 22

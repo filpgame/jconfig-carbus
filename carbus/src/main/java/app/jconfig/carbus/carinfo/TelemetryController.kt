@@ -26,8 +26,22 @@ object TelemetryIds {
     /** `ReadOnlyID.ID_GEARBOX_STATE`: decode with [Gear.fromCode]. */
     const val ITEM_GEAR = 26
 
-    /** `ReadOnlyID.ID_ENDURANCE_KM`: range in km. Low confidence: read 1 while parked. */
+    /**
+     * `ReadOnlyID.ID_ENDURANCE_KM`: fuel (engine) range in km, as **2 bytes big-endian** read
+     * with `getItemValues`; `0xF000` or 0 means unavailable. A single-int read returns only the
+     * high byte (hence an early on-car read of 1). The head unit's total range is this plus
+     * [ITEM_ELECTRIC_RANGE_KM].
+     */
     const val ITEM_RANGE_KM = 72
+
+    /**
+     * `NewEnergyID.ID_DISPLAY_MILEAGE`: electric range in km, 2 bytes big-endian; 1023 and
+     * above mean unavailable.
+     */
+    const val ITEM_ELECTRIC_RANGE_KM = NewEnergyIds.ITEM_ELECTRIC_RANGE
+
+    /** `ReadOnlyID.ID_FUEL_PERCENT`: fuel level %; decode with [RangeCodec.fuelPercent]. */
+    const val ITEM_FUEL_PERCENT = 68
 
     /** `ReadOnlyID.ID_ENGINE_STATE`: 1 = engine running. Not yet observed on-car. */
     const val ITEM_ENGINE_STATE = 74
@@ -63,6 +77,7 @@ data class Telemetry(
     val batteryHealth: Int? = null,
     val gearCode: Int? = null,
     val rangeKm: Int? = null,
+    val electricRangeKm: Int? = null,
     val powerOn: Boolean? = null,
     val driveMode: Int? = null
 )
@@ -87,7 +102,10 @@ class TelemetryController(private val bus: CarBus) {
         batterySoc = read(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_BATTERY_SOC),
         batteryHealth = read(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_BATTERY_HEALTH),
         gearCode = read(TelemetryIds.MODULE_READONLY, TelemetryIds.ITEM_GEAR),
-        rangeKm = read(TelemetryIds.MODULE_READONLY, TelemetryIds.ITEM_RANGE_KM),
+        rangeKm = RangeCodec.fuelRangeKm(bus.getItemValues(TelemetryIds.MODULE_READONLY, TelemetryIds.ITEM_RANGE_KM)),
+        electricRangeKm = RangeCodec.electricRangeKm(
+            bus.getItemValues(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_ELECTRIC_RANGE_KM)
+        ),
         powerOn = read(TelemetryIds.MODULE_READONLY, TelemetryIds.ITEM_POWER_MODE)?.let { it != 0 },
         driveMode = read(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_DRIVE_MODE)
     )

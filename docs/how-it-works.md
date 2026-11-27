@@ -2,10 +2,13 @@
 
 The Desay SV head unit runs Android 11 with a set of vendor system services (`com.desaysv.ivi.vds.*`)
 that sit between Android apps and the car's networks (CAN, the cluster, the cabin LAN). The
-vendor's own apps reach them through a client library, `/system/framework/vdbus.jar`. This
-library ships a copy of that client (`vdbus-client`) and a Kotlin layer over it (`carbus`).
+vendor's own apps reach them through a client library that each of them bundles. This library
+ships a copy of that client (`vdbus-client`) and a Kotlin layer over it (`carbus`). An app must
+ship both: on the Jaecoo 7 firmware there is no copy of the client on the device that an app
+can load (see [Safety and pitfalls](safety-and-pitfalls.md#ship-the-vendor-client-with-your-app)).
 
-There are two protocols, both carried by the same binder client.
+There are two protocols, both carried by the same binder client, plus a small reader for the
+head unit's media sources built on the first.
 
 ```
  your app
@@ -147,7 +150,53 @@ example the air recirculation item is written `1` (on) / `2` (off) but reads `0`
 The [item table](carinfo-items.md) lists both where known. Always read back after a write and
 compare against the *status* code.
 
-## 3. Logging
+## 3. Media sources (`CarMedia`)
+
+The head unit's own sources (Bluetooth audio, USB, CarPlay, Android Auto, the built-in online
+apps, radio) are published by the vendor media service on the `media` domain. They never have
+an Android `MediaSession`, so a session listener sees nothing while one of them plays. A
+third-party player installed on the head unit is the opposite: it has a session, and the media
+service only reports an "unsupported source" for it. An app that wants "what is playing" needs
+both feeds.
+
+`app.jconfig.carbus.media.VdbusCarMedia.create(context)` wraps the service:
+
+- `bind()` binds the domain (main thread, once). `connected` says whether it is up.
+- `read()` returns the current source, its track (title, artist, album, cover as a URL or as
+  encoded bytes), play status and position/duration in ms; `null` when there is nothing to
+  show. It makes several synchronous binder calls: keep it off the main thread, and poll,
+  because a subscribe does not replay the current state.
+- `send(state, action)` sends play, pause, previous or next to that source.
+
+On the wire:
+
+| Event | Get | Set |
+|---|---|---|
+| `CURRENT_SOURCE_TYPE` | no request payload; `type` → `VDMediaType` | – |
+| `MEDIA_SOURCE_INFO` | request `info` → `VDMediaItem` with the type set; reply carries `VDMediaInfo` | – |
+| `MEDIA_SOURCE_PLAY_STATUS` | request `status` → `VDMediaPlay` with the type set | the command channel: `VDMediaPlay` with `playAction` 1 play, 2 pause, 4 previous, 5 next |
+| `MEDIA_SOURCE_PLAY_TIME` | request `value` → `VDMediaPlayTime` with the type set | – |
+
+Things the service does not forgive:
+
+- Every get except the source type must carry its request bean with the media type; the
+  service dereferences it.
+- Types 1 (unknown), 30, 31 (unsupported, which is also what a third-party app holding audio
+  focus maps to) and 33 have no handler. `CarMediaSource.of` returns `null` for them and
+  nothing is asked.
+- CarPlay, HiCar and Android Auto take a command as a key press: one set with
+  `VDMediaPlayActionInfo.reason` 10 (down), then one with 11 (up). Without the action info
+  the service fails. Other sources take one set without it.
+- Radio and DAB keep their text and state on the `tuner` domain, in beans this library does
+  not carry. They are reported as a source without a track, and get no commands.
+
+The media beans in `vdbus-client` follow the layout of the Jaecoo 7 (T1EJ) media service:
+`VDMediaPlay` has a `long actions` before its action info and `VDMediaType` a second int. An
+older service lays `VDMediaPlay` out without that field and would misread it.
+
+`MockCarMedia` is the emulator stand-in.
+
+## 4. Logging
 
 `CarBusLog.logger` receives every line. The default discards them; `CarBusLogger.ANDROID`
 sends them to logcat. Bus calls are traced under the tag `io` as `-> Op inputs`,
