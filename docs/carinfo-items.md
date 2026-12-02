@@ -15,6 +15,11 @@ arrays) and written with `sendItemValue(module, id, value)`. Module numbers are 
 Unless noted, "confirmed" means a Jaecoo 7 PHEV (G7PH T1EJ, SOP6 firmware). A wrong id reads
 `0`: confirm an id on your car before you trust it ([Contributing](../CONTRIBUTING.md)).
 
+**Multi-byte items.** Each element of a `VALUE` array is one byte, and `getItemValue` keeps only
+the first: read these with `getItemValues` and their decoder (`*Spec`), or through the
+ready-made `CarSignals`. The decoders follow the JaeDrive 1.2.1 decompile; the probe confirmed
+the ones marked so on 2026-11-20 and 2026-11-21, with the car's arrays pinned in their tests.
+
 ## Modules
 
 | Constant | Value |
@@ -48,9 +53,16 @@ Unless noted, "confirmed" means a Jaecoo 7 PHEV (G7PH T1EJ, SOP6 firmware). A wr
 | Id | Constant | Value | Confidence |
 |---:|---|---|---|
 | 0 | `ID_CAR_SPEED` | km/h; 0 at rest | confirmed |
-| 13 | `ID_CAR_POWER_MODE` | 4 = on, head unit awake; other values unknown | inferred |
-| 26 | `ID_GEARBOX_STATE` | 1 = P, 2 = R, 3 = N, 4 = D (`Gear`) | P and D confirmed; R, N inferred |
-| 72 | `ID_ENDURANCE_KM` | range in km | low: read 1 parked |
+| 13 | `ID_CAR_POWER_MODE` | 1 = off (head unit and cluster on), 2 = ACC, 4 = READY (`PowerStateSpec`) | confirmed |
+| 26 | `ID_GEARBOX_STATE` | 1 = P, 2 = R, 3 = N, 4 = D (`Gear`) | confirmed |
+| 62 | `ID_ENGINE_RPM` | one byte × 10 that wraps at 2560 (`EngineRpmSpec`); changes only every ~5 s | inferred |
+| 68 | `ID_FUEL_PERCENT` | 2 bytes, tenths of a percent (`FuelLevelSpec`) | confirmed |
+| 72 | `ID_ENDURANCE_KM` | fuel range, 2 bytes big-endian km (`FuelRangeSpec`); `[240, 0]` = no value | confirmed |
+| 93, 94 | `ID_ICMT_DISTANCE`, `ID_ICMT_DAY` | next service, km and days (`ServiceDueSpec`) | confirmed |
+| 110 | `ID_IBS_VOLTAGE` | 12 V battery, `(high × 256 + low) / 1024 + 3` V (`Battery12vSpec`) | confirmed |
+| 119 | `ID_SPEED_GAUGE_DISPLAY` | the speedometer, 2 bytes big-endian km/h (`GaugeSpeedSpec`), ~4 % above the counters | inferred |
+| 120 | `ID_TOTAL_RANGE` | always `[0, 0]` on the J7 PHEV (`TotalRangeSpec`) | not usable |
+| 140 | tyres | four pressures, 1.373 kPa a count (`TyrePressureSpec`) | inferred |
 | 74 | `ID_ENGINE_STATE` | 1 = engine running | unverified |
 | 75 | `ID_HANDBRAKE_STATE` | 1 = applied | confirmed |
 | 80 | `ID_BRAKE_PEDAL` | brake pedal pressed | unverified |
@@ -77,18 +89,22 @@ of them is an electric consumption.
 
 | Id | Constant | Value | Confidence |
 |---:|---|---|---|
-| 4 | `ID_DRIVE_MODE` | 0 = Eco, 1 = Normal, 2 = Sport (read and write) | 0 confirmed |
+| 4 | `ID_DRIVE_MODE` | 0 = Eco, 1 = Normal, 2 = Sport (read and write) | confirmed |
 | 8 | `ID_ENERGY_FLOW` | energy-flow mode 0..20 (`EnergyFlowIds`) | confirmed |
 | 9 | `ID_HCU_POWER_MODE` | EV = 1, HEV = 2 (read and write). `EnergyFlowIds` reads the same id as the display speed for the power-flow animation; which meaning applies on your car is open | unverified |
 | 10 | `ID_BMSH_SOC_REMANING` | driver-facing SoC % (matches the cluster) | confirmed |
 | 25 | `ID_BATTERY_HEALTH` | % | confirmed |
+| 26 | `ID_OBC_CC_CONNECT` | charging cable: 0 unplugged, 1 plugged in (`ChargePlugSpec`) | confirmed |
+| 42 | `ID_DISPLAY_MILEAGE` | electric range, 2 bytes big-endian km (`EvRangeSpec`) | confirmed |
 | 37 | `ID_ENERGY_RECYCLE_LEVEL` | write 1 = low, 2 = medium, 3 = high; reads 2 = low, 1 = medium, 0 = high; 255 = unavailable | unverified |
-| 44 | `ID_DISPLAY_SOC` | **not** the driver SoC (read 34 while the cluster showed 87) | confirmed, do not use |
+| 44 | `ID_DISPLAY_SOC` | the SoC the cluster shows, 2 bytes big-endian in hundredths (`DisplaySocSpec`): `[4, 68]` = 10.92 % with the cluster at 11 %. The scalar is only the high byte | confirmed |
+| 50, 54 | `ID_HEV_MILEAGE`, `ID_EV_MILEAGE` | hybrid and electric km, every byte big-endian (`HevMileageSpec`, `EvMileageSpec`) | confirmed |
 | 55 | `ID_SOC_MANAGER_TYPE` | battery hold: write 1 = initial, 2 = intelligent, 4 = forced; reads 0, 1, 2 (forced can read 3) | unverified |
 | 61 | `ID_VCU_CHARGING_STOP_SOC` | charge limit % | inferred |
 | 64 | `ID_VCU_EGY_REGEN_LEVEL` | read-only regeneration fallback when 37 reads 255 | unverified |
 | 85 | `ID_IHU_EPBSWTSTS` | EPB: write 2 = apply, 1 = release; reads 0 released, 1 applied, 2 releasing, 3 applying, 4 unknown, 5 error-applied | static |
 | 92 | `ID_SETSOCSTEP1` | battery-hold target %, 30..80 | unverified |
+| 108 | none | power into the traction battery from any source, tenths of a kW (`RegenPowerSpec`); 0 while the battery gives power | confirmed |
 
 ## Climate — `HVAC` (327690)
 
@@ -100,7 +116,7 @@ of them is an electric consumption.
 | 77 | `ID_AC_SET_BLOW_LEVEL` | blower level 1..10 (write) | inferred |
 | 18 | `ID_AC_WORKING` | write 1 = on, 2 = off; reads 1 = on, 0 or 2 = off | inferred |
 | 8 | `ID_AC_CIRCULATION_MODE` | write 1 = recirculate, 2 = fresh; reads 0 = recirculate | inferred |
-| 19 | `ID_AC_TEMPERATURE_CELSIUS_OUTSIDE` | raw = (°C + 55) × 2 (`OutsideTempSpec`) | static |
+| 19 | `ID_AC_TEMPERATURE_CELSIUS_OUTSIDE` | raw = (°C + 55) × 2 (`OutsideTempSpec`): raw 157 with the cluster at 23.5 °C | confirmed |
 | 90 | `ID_AC_CLM_SUP_COOL` | rapid cool (also used for fast seat ventilation), write 1 | unverified |
 | 91 | `ID_AC_CLM_SUP_HEAT` | rapid heat (also used for fast seat heating), write 1 | unverified |
 

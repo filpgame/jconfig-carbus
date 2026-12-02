@@ -72,8 +72,14 @@ class MockCarBus : CarBus {
 
     override fun getItemValue(module: Int, id: Int): Int = values[key(module, id)] ?: 0
 
+    /**
+     * The array written by [sendItemValues], else the scalar as a one-element array, as the car's
+     * `VALUE` array holds a scalar item.
+     */
     override fun getItemValues(module: Int, id: Int): IntArray =
-        arrays[key(module, id)]?.copyOf() ?: IntArray(0)
+        arrays[key(module, id)]?.copyOf()
+            ?: values[key(module, id)]?.let { intArrayOf(it) }
+            ?: IntArray(0)
 
     override fun isServiceConnected(): Boolean = true
 

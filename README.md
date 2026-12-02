@@ -48,8 +48,8 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.filpgame.jconfig-carbus:carbus:0.1.0")
-    implementation("com.github.filpgame.jconfig-carbus:catalog:0.1.0")
+    implementation("com.github.filpgame.jconfig-carbus:carbus:0.2.0")
+    implementation("com.github.filpgame.jconfig-carbus:catalog:0.2.0")
 }
 ```
 

@@ -27,6 +27,20 @@ bus.registerServiceConnectListener {
 `TelemetryController(bus).read()` returns the common values in one `Telemetry` snapshot.
 CAR_INFO has no subscribe; poll on a `Handler` or a coroutine at the rate you need.
 
+## Decoded signals as flows
+
+`CarSignals` holds ready-made signals that read the whole `VALUE` array and decode it, so a
+multi-byte item never reads as its high byte and a failed read is `null`, never `0`:
+
+```kotlin
+val speed: Flow<Int?> = CarSignals.observe(bus, CarSignals.gaugeSpeedKmh, periodMs = 200)
+val state: PowerState? = CarSignals.powerState.read(bus)          // OFF, ACC, READY
+val soc: Double? = CarSignals.displaySocPercent.read(bus)         // the cluster's SoC
+```
+
+`observe` is cold: it polls only while collected, on `Dispatchers.IO`, and emits changes only.
+Build your own with `CarSignal(module, item) { values -> … }`.
+
 ## Write a setting
 
 ```kotlin

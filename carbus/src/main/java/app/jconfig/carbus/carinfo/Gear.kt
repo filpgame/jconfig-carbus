@@ -3,9 +3,8 @@ package app.jconfig.carbus.carinfo
 /**
  * Gearbox position, as `READONLY_INFO / 26` (`ID_GEARBOX_STATE`) reports it.
  *
- * [P] (1) and [D] (4) are confirmed on the car against the cluster; [R] (2) and [N] (3) are
- * inferred from the P-R-N-D order and not yet observed. Every other code, and a failed read,
- * is [UNKNOWN].
+ * All four are confirmed on the car against the cluster: [P] (1) and [D] (4) on 2026-07-14,
+ * [R] (2) and [N] (3) on 2026-11-20. Every other code, and a failed read, is [UNKNOWN].
  *
  * @property code the bus value, or `null` for [UNKNOWN].
  */
