@@ -27,10 +27,10 @@ object TelemetryIds {
     const val ITEM_GEAR = 26
 
     /**
-     * `ReadOnlyID.ID_ENDURANCE_KM`: fuel (engine) range in km, as **2 bytes big-endian** read
-     * with `getItemValues`; `0xF000` or 0 means unavailable. A single-int read returns only the
-     * high byte (hence an early on-car read of 1). The head unit's total range is this plus
-     * [ITEM_ELECTRIC_RANGE_KM].
+     * `ReadOnlyID.ID_ENDURANCE_KM`: the fuel range, two bytes big-endian, read with
+     * `getItemValues` and decoded with [RangeCodec.fuelRangeKm] or [FuelRangeSpec]; `[240, 0]`
+     * (`0xF000`) or 0 means no value. The scalar is only the high byte (hence an early on-car
+     * read of 1). The head unit's total range is this plus [ITEM_ELECTRIC_RANGE_KM].
      */
     const val ITEM_RANGE_KM = 72
 
@@ -50,17 +50,18 @@ object TelemetryIds {
     const val ITEM_CAR_SPEED = 0
 
     /**
-     * `ReadOnlyID.ID_CAR_POWER_MODE`: 4 = on, head unit awake. Other values are unconfirmed.
-     * Replaces the `carstate/POWER_STATUS` VDBus event, which never fires.
+     * `ReadOnlyID.ID_CAR_POWER_MODE`: 1 off (head unit and cluster on), 2 ACC, 4 READY; decode
+     * with [PowerStateSpec]. Replaces the `carstate/POWER_STATUS` VDBus event, which never fires.
      */
     const val ITEM_POWER_MODE = 13
 
-    /** `NewEnergyID.ID_DRIVE_MODE`: 0 = Eco (confirmed), 1 = Normal, 2 = Sport. */
+    /** `NewEnergyID.ID_DRIVE_MODE`: 0 = Eco, 1 = Normal, 2 = Sport, all confirmed. */
     const val ITEM_DRIVE_MODE = 4
 
     /**
-     * `NewEnergyID.ID_DISPLAY_SOC`: **not** the driver-facing SoC (read 34 while the cluster
-     * showed 87). Documented only; use [ITEM_BATTERY_SOC].
+     * `NewEnergyID.ID_DISPLAY_SOC`: the SoC the cluster shows, two bytes big-endian in hundredths
+     * of a percent. The scalar is only the high byte (the 34 once read against the cluster's 87);
+     * read it with [DisplaySocSpec].
      */
     const val ITEM_DISPLAY_SOC = 44
 }
@@ -96,7 +97,7 @@ class TelemetryController(private val bus: CarBus) {
 
     fun isConnected(): Boolean = bus.isServiceConnected()
 
-    private fun read(module: Int, id: Int): Int? = bus.getItemValue(module, id)
+    private fun read(module: Int, id: Int): Int? = bus.getItemValueOrNull(module, id)
 
     fun read(): Telemetry = Telemetry(
         batterySoc = read(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_BATTERY_SOC),
