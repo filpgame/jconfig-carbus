@@ -56,12 +56,12 @@ the ones marked so on 2026-11-20 and 2026-11-21, with the car's arrays pinned in
 | 13 | `ID_CAR_POWER_MODE` | 1 = off (head unit and cluster on), 2 = ACC, 4 = READY (`PowerStateSpec`) | confirmed |
 | 26 | `ID_GEARBOX_STATE` | 1 = P, 2 = R, 3 = N, 4 = D (`Gear`) | confirmed |
 | 62 | `ID_ENGINE_RPM` | one byte × 10 that wraps at 2560 (`EngineRpmSpec`); changes only every ~5 s | inferred |
-| 68 | `ID_FUEL_PERCENT` | 2 bytes, tenths of a percent (`FuelLevelSpec`) | confirmed |
-| 72 | `ID_ENDURANCE_KM` | fuel range, 2 bytes big-endian km (`FuelRangeSpec`); `[240, 0]` = no value | confirmed |
+| 68 | `ID_FUEL_PERCENT` | 2 bytes, tenths of a percent (`FuelLevelSpec`, `RangeCodec.fuelPercent`) | confirmed |
+| 72 | `ID_ENDURANCE_KM` | fuel range, 2 bytes big-endian km (`FuelRangeSpec`, `RangeCodec.fuelRangeKm`); `[240, 0]` (`0xF000`) or 0 = no value. A single-int read returns only the high byte. The firmware's total range is this plus `NEW_ENERGY` 42 | confirmed |
 | 93, 94 | `ID_ICMT_DISTANCE`, `ID_ICMT_DAY` | next service, km and days (`ServiceDueSpec`) | confirmed |
 | 110 | `ID_IBS_VOLTAGE` | 12 V battery, `(high × 256 + low) / 1024 + 3` V (`Battery12vSpec`) | confirmed |
 | 119 | `ID_SPEED_GAUGE_DISPLAY` | the speedometer, 2 bytes big-endian km/h (`GaugeSpeedSpec`), ~4 % above the counters | inferred |
-| 120 | `ID_TOTAL_RANGE` | always `[0, 0]` on the J7 PHEV (`TotalRangeSpec`) | not usable |
+| 120 | `ID_TOTAL_RANGE` | total range, same 2-byte format as 72; always `[0, 0]` on the J7 PHEV (`TotalRangeSpec`) | not usable |
 | 140 | tyres | four pressures, 1.373 kPa a count (`TyrePressureSpec`) | inferred |
 | 74 | `ID_ENGINE_STATE` | 1 = engine running | unverified |
 | 75 | `ID_HANDBRAKE_STATE` | 1 = applied | confirmed |
@@ -95,15 +95,15 @@ of them is an electric consumption.
 | 10 | `ID_BMSH_SOC_REMANING` | driver-facing SoC % (matches the cluster) | confirmed |
 | 25 | `ID_BATTERY_HEALTH` | % | confirmed |
 | 26 | `ID_OBC_CC_CONNECT` | charging cable: 0 unplugged, 1 plugged in (`ChargePlugSpec`) | confirmed |
-| 42 | `ID_DISPLAY_MILEAGE` | electric range, 2 bytes big-endian km (`EvRangeSpec`) | confirmed |
-| 37 | `ID_ENERGY_RECYCLE_LEVEL` | write 1 = low, 2 = medium, 3 = high; reads 2 = low, 1 = medium, 0 = high; 255 = unavailable | unverified |
+| 37 | `ID_ENERGY_RECYCLE_LEVEL` | regeneration Low / Medium / High: write 1 / 2 / 3; reads 0 = high, 1 = medium, 2 (or any other value) = low; 255 = unavailable, keep the last value. The stock settings writes it without any gear or speed check | static |
+| 42 | `ID_DISPLAY_MILEAGE` | electric range, 2 bytes big-endian km (`EvRangeSpec`, `RangeCodec.electricRangeKm`); 1023 = unavailable, values above 1023 are clamped | confirmed |
 | 44 | `ID_DISPLAY_SOC` | the SoC the cluster shows, 2 bytes big-endian in hundredths (`DisplaySocSpec`): `[4, 68]` = 10.92 % with the cluster at 11 %. The scalar is only the high byte | confirmed |
 | 50, 54 | `ID_HEV_MILEAGE`, `ID_EV_MILEAGE` | hybrid and electric km, every byte big-endian (`HevMileageSpec`, `EvMileageSpec`) | confirmed |
-| 55 | `ID_SOC_MANAGER_TYPE` | battery hold: write 1 = initial, 2 = intelligent, 4 = forced; reads 0, 1, 2 (forced can read 3) | unverified |
+| 55 | `ID_SOC_MANAGER_TYPE` | battery mode Initial / Smart / Forced: write 1 / 2 / 4; reads 0 or 255 = Initial, 1 = Smart, 3 = Forced (2 is ignored) | static |
 | 61 | `ID_VCU_CHARGING_STOP_SOC` | charge limit % | inferred |
-| 64 | `ID_VCU_EGY_REGEN_LEVEL` | read-only regeneration fallback when 37 reads 255 | unverified |
+| 64 | `ID_VCU_EGY_REGEN_LEVEL` | subscribed by the stock settings but never displayed; use 37 | static |
 | 85 | `ID_IHU_EPBSWTSTS` | EPB: write 2 = apply, 1 = release; reads 0 released, 1 applied, 2 releasing, 3 applying, 4 unknown, 5 error-applied | static |
-| 92 | `ID_SETSOCSTEP1` | battery-hold target %, 30..80 | unverified |
+| 92 | `ID_SETSOCSTEP1` | battery-hold target %, 30..80, raw value; only meaningful in Forced (55 = 3). The stock slider writes on every step | static |
 | 108 | none | power into the traction battery from any source, tenths of a kW (`RegenPowerSpec`); 0 while the battery gives power | confirmed |
 
 ## Climate — `HVAC` (327690)
@@ -112,8 +112,10 @@ of them is an electric consumption.
 |---:|---|---|---|
 | 10 | `ID_AC_TEMPERATURE_DRIVER` | read: raw + 15 = °C (`CabinTempSpec`); raw 0 = LO | confirmed (3 points) |
 | 76 | `ID_AC_DRIVER_SET_TEMPERATURE` | write: °C − 15; range 16..30 °C | read offset confirmed, write unverified |
-| 12 | `ID_AC_BLOW_SPEED_LEVEL` | blower level 1..10 (read) | inferred |
-| 77 | `ID_AC_SET_BLOW_LEVEL` | blower level 1..10 (write) | inferred |
+| 13 | `ID_AC_TEMPERATURE_COPILOT` | passenger temperature read: raw + 15 = °C, as item 10 | inferred (the stock climate bar reads it with the driver's offset) |
+| 78 | `ID_AC_PASSENGER_SET_TEMPERATURE` | passenger write: °C − 15; used by the stock climate bar while the zones are split | inferred |
+| 12 | `ID_AC_BLOW_SPEED_LEVEL` | blower level 1..10 (read). The stock climate panel's own control: a write here sets the level but makes the car raise that panel | read inferred; panel on write seen on the car |
+| 77 | `ID_AC_SET_BLOW_LEVEL` | blower level 1..10 (write, `FanSpec`), one level per command | inferred; quiet single-step write not yet checked on the car |
 | 18 | `ID_AC_WORKING` | write 1 = on, 2 = off; reads 1 = on, 0 or 2 = off | inferred |
 | 8 | `ID_AC_CIRCULATION_MODE` | write 1 = recirculate, 2 = fresh; reads 0 = recirculate | inferred |
 | 19 | `ID_AC_TEMPERATURE_CELSIUS_OUTSIDE` | raw = (°C + 55) × 2 (`OutsideTempSpec`): raw 157 with the cluster at 23.5 °C | confirmed |
@@ -131,13 +133,13 @@ Toggles: write 1 = on, 2 = off unless noted.
 |---:|---|---|---|
 | 6 | `ID_CAR_SPF_POSI` | sunroof position; 1 = closed, 255 = no sunroof | inferred |
 | 10 | `ID_CAR_SUNSHADE` | sunshade; 1 = closed, 255 = unavailable | inferred |
-| 37 | `ID_CAR_AEB` | automatic emergency braking | unverified |
+| 37 | `ID_CAR_AEB` | automatic emergency braking; reads 1 = on | static (read) |
 | 52 | `ID_CAR_SELECT_SEAT_MIRROR_POSI` | recall memory slot n: `sendItemValues([n, n])`, n = 1..3 | unverified |
 | 56 | `ID_CAR_LDW` | lane departure warning | unverified |
 | 57 | `ID_CAR_LOCK_ID` | physical key in use, 1..4 (read) | unverified |
 | 93 / 94 | `ID_CAR_DRIVER_SEAT_VENTILATION` / `COPILOT` | level, 0 = off (swapped on right-hand drive) | unverified |
 | 95 / 96 | `ID_CAR_DRIVER_SEAT_HEAT` / `COPILOT` | level, 0 = off (swapped on right-hand drive) | unverified |
-| 107 | `ID_CAR_FCM_EMERGENCY_KEEY` | emergency lane keeping | unverified |
+| 107 | `ID_CAR_FCM_EMERGENCY_KEEY` | emergency lane keeping; reads 1 = on | static (read) |
 | 108 | `ID_CAR_FCM_INHIBIT` | ADAS inhibit | unverified |
 | 110 | `ID_CAR_FCM_FRM_DAI_ON_OF` | driver attention | unverified |
 | 111 | `ID_CAR_FCM_IES_ON_OFF` | intelligent evasive steering | unverified |

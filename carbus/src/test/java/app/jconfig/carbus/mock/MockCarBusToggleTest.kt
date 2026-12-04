@@ -1,5 +1,6 @@
 package app.jconfig.carbus.mock
 
+import app.jconfig.carbus.carinfo.CabinTempSpec
 import app.jconfig.carbus.carinfo.VDEventCarInfo
 import com.desaysv.ivi.extra.project.carinfo.CarSettingID
 import com.desaysv.ivi.extra.project.carinfo.HvacID
@@ -9,6 +10,18 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 
 class MockCarBusToggleTest {
+
+    @Test
+    fun `given mock bus, when writing the passenger temperature, then it reads back on its own item`() {
+        val bus = MockCarBus()
+
+        bus.sendItemValue(VDEventCarInfo.MODULE_HVAC, CabinTempSpec.ITEM_PASSENGER_WRITE, CabinTempSpec.toRaw(25))
+
+        assertThat(bus.getItemValue(VDEventCarInfo.MODULE_HVAC, CabinTempSpec.ITEM_PASSENGER_READ))
+            .isEqualTo(CabinTempSpec.toRaw(25))
+        assertThat(bus.getItemValue(VDEventCarInfo.MODULE_HVAC, CabinTempSpec.ITEM_READ))
+            .isNotEqualTo(CabinTempSpec.toRaw(25))
+    }
 
     @Test
     fun `given mock bus, when reading toggle targets, then seeded states are usable`() {

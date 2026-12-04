@@ -16,7 +16,7 @@ so other apps can use it.
 | Module | What it gives you |
 |---|---|
 | `vdbus-client` | The head unit's client API (`com.desaysv.ivi.*`): the `VDBus` binder client, `VDEvent`, the event-id constants of every domain, the Parcelable payload beans and the CAR_INFO `CarInfoProxy`. Keeps the vendor's class names on purpose: the head unit unmarshals payloads by class name. |
-| `carbus` | A Kotlin layer on top: `CarEventClient` (VDBus events with failure containment), `ConnectionManager` (shared, crash-safe domain binds), `CarInfoProxy` facade (CAR_INFO module/item reads and writes), documented item ids and decoders, and mocks for an emulator. |
+| `carbus` | A Kotlin layer on top: `CarEventClient` (VDBus events with failure containment), `ConnectionManager` (shared, crash-safe domain binds), `CarInfoProxy` facade (CAR_INFO module/item reads and writes), documented item ids and decoders (climate, energy, range, driver assist), `CarMedia` (the head unit's own media sources), `ClusterMedia` and `ClusterNavigation` (the instrument cluster), and mocks for an emulator. |
 | `catalog` | Pure-JVM index of 699 VDBus events in 19 domains (`CatalogRegistry`). |
 | `sample` | A one-screen app that reads telemetry, binds a domain and lists the catalog. |
 
@@ -54,6 +54,34 @@ dependencies {
 ```
 
 `carbus` brings `vdbus-client` with it, including the R8 rules it needs.
+
+### The vendor client goes inside your APK
+
+The head unit does **not** give apps its client library. There is no
+`/system/framework/vdbus.jar` on the Jaecoo 7 firmware, nothing on the boot classpath and no
+shared library to declare with `<uses-library>`: each of the vendor's own apps bundles its own
+copy. So there is nothing on the car to link against or load at runtime, and your APK has to
+carry the client itself. `vdbus-client` is that client, kept in this repository with a version,
+and it must be packaged with your app (`implementation`, never `compileOnly`).
+
+If you use the AAR files instead of JitPack, add **both** of them, since a plain file
+dependency does not pull in `vdbus-client` for you:
+
+```kotlin
+dependencies {
+    implementation(files("libs/carbus-0.2.0.aar", "libs/vdbus-client-0.2.0.aar"))
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")  // carbus's own dependency
+}
+```
+
+An APK without `vdbus-client` builds and starts, then reads nothing: the `CarInfoProxy` facade
+finds no vendor class and reports itself unavailable, without an error. Check the APK:
+
+```bash
+unzip -p app-release.apk 'classes*.dex' | grep -c 'com/desaysv/ivi/extra/project/carinfo/proxy/CarInfoProxy'
+```
+
+A count of 0 means the client is missing.
 
 ## Quick start
 

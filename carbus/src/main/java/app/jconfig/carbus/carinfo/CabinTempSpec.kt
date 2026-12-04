@@ -6,6 +6,22 @@ package app.jconfig.carbus.carinfo
  * the LO and HI sentinels one step outside it, and a raw 0 reads as LO.
  */
 object CabinTempSpec {
+    /** `ID_AC_TEMPERATURE_DRIVER`: read the driver temperature here. */
+    const val ITEM_READ = 10
+
+    /** `ID_AC_DRIVER_SET_TEMPERATURE`: write the driver temperature here (raw = °C − 15). */
+    const val ITEM_WRITE = 76
+
+    /** `ID_AC_TEMPERATURE_COPILOT`: read the passenger temperature here (same encoding as the driver's). */
+    const val ITEM_PASSENGER_READ = 13
+
+    /**
+     * `ID_AC_PASSENGER_SET_TEMPERATURE`: write the passenger temperature here (raw = °C − 15).
+     * Only matters while the zones are split ([ClimateSwitch.SYNC] off); synced, the passenger
+     * zone follows the driver.
+     */
+    const val ITEM_PASSENGER_WRITE = 78
+
     const val MIN = 16
     const val MAX = 30
     const val STEP = 1
