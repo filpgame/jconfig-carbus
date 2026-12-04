@@ -17,8 +17,8 @@ Unless noted, "confirmed" means a Jaecoo 7 PHEV (G7PH T1EJ, SOP6 firmware). A wr
 
 **Multi-byte items.** Each element of a `VALUE` array is one byte, and `getItemValue` keeps only
 the first: read these with `getItemValues` and their decoder (`*Spec`), or through the
-ready-made `CarSignals`. The decoders follow the JaeDrive 1.2.1 decompile; the probe confirmed
-the ones marked so on 2026-11-20 and 2026-11-21, with the car's arrays pinned in their tests.
+ready-made `CarSignals`. A decoder not marked confirmed is inferred; the probe confirmed the
+ones marked so on 2026-11-20 and 2026-11-21, with the car's arrays pinned in their tests.
 
 ## Modules
 
