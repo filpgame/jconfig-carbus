@@ -90,6 +90,17 @@ object CarSignals {
         CarSignal(ChargePlugSpec.MODULE, ChargePlugSpec.ITEM) { ChargePlugSpec.connectedOrNull(it.first()) }
 
     /**
+     * The energy-flow mode, 0 to 20 (`NEW_ENERGY / 8`); read it with [driveForm] through
+     * [EnergyFlowSpec].
+     */
+    val energyFlowMode: CarSignal<Int> =
+        CarSignal(EnergyFlowModeSpec.MODULE, EnergyFlowModeSpec.ITEM) { EnergyFlowModeSpec.modeOrNull(it.first()) }
+
+    /** Two-wheel or four-wheel drive (`CAR_SETTING / 177`); `null` on a car with no energy flow. */
+    val driveForm: CarSignal<DriveForm> =
+        CarSignal(DriveFormSpec.MODULE, DriveFormSpec.ITEM) { DriveFormSpec.decode(it.first()) }
+
+    /**
      * Polls [signal] every [periodMs] while the flow is collected: a cold flow that reads on
      * [dispatcher] and emits only changes, `null` included.
      */

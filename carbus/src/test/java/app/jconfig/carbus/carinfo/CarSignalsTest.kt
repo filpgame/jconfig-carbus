@@ -42,6 +42,24 @@ class CarSignalsTest {
     }
 
     @Test
+    fun `given the energy-flow items, when read, then the mode and drive form decode`() {
+        bus.sendItemValues(EnergyFlowModeSpec.MODULE, EnergyFlowModeSpec.ITEM, intArrayOf(13))
+        bus.sendItemValues(DriveFormSpec.MODULE, DriveFormSpec.ITEM, intArrayOf(1))
+
+        assertThat(CarSignals.energyFlowMode.read(bus)).isEqualTo(13)
+        assertThat(CarSignals.driveForm.read(bus)).isEqualTo(DriveForm.TWO_WHEEL)
+    }
+
+    @Test
+    fun `given no energy flow on the car, when read, then mode and form have no value`() {
+        bus.sendItemValues(EnergyFlowModeSpec.MODULE, EnergyFlowModeSpec.ITEM, intArrayOf(99))
+        bus.sendItemValues(DriveFormSpec.MODULE, DriveFormSpec.ITEM, intArrayOf(9))
+
+        assertThat(CarSignals.energyFlowMode.read(bus)).isNull()
+        assertThat(CarSignals.driveForm.read(bus)).isNull()
+    }
+
+    @Test
     fun `given a parked mock car, when read, then its scalar items answer as arrays`() {
         assertThat(CarSignals.gear.read(MockCarBus())).isEqualTo(Gear.P)
     }

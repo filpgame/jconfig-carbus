@@ -48,8 +48,8 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.filpgame.jconfig-carbus:carbus:0.2.0")
-    implementation("com.github.filpgame.jconfig-carbus:catalog:0.2.0")
+    implementation("com.github.filpgame.jconfig-carbus:carbus:0.3.0")
+    implementation("com.github.filpgame.jconfig-carbus:catalog:0.3.0")
 }
 ```
 
@@ -69,7 +69,7 @@ dependency does not pull in `vdbus-client` for you:
 
 ```kotlin
 dependencies {
-    implementation(files("libs/carbus-0.2.0.aar", "libs/vdbus-client-0.2.0.aar"))
+    implementation(files("libs/carbus-0.3.0.aar", "libs/vdbus-client-0.3.0.aar"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")  // carbus's own dependency
 }
 ```
