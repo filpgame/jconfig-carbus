@@ -90,7 +90,7 @@ of them is an electric consumption.
 | Id | Constant | Value | Confidence |
 |---:|---|---|---|
 | 4 | `ID_DRIVE_MODE` | 0 = Eco, 1 = Normal, 2 = Sport (read and write) | confirmed |
-| 8 | `ID_ENERGY_FLOW` | energy-flow mode 0..20 (`EnergyFlowIds`) | confirmed |
+| 8 | `ID_ENERGY_FLOW` | energy-flow mode 0..20 (`EnergyFlowModeSpec`, `CarSignals.energyFlowMode`); `EnergyFlowSpec` reads it with the drive form (177) into the native animation's scene, the battery's direction and the engine's class. 2WD: 1 standing, 2 electric, 13 regeneration, engine on in 4, 5, 8, 11 and 12, read on a J7 SHS; 10, 15, 16 and every 4WD mode never read | confirmed |
 | 9 | `ID_HCU_POWER_MODE` | EV = 1, HEV = 2 (read and write). `EnergyFlowIds` reads the same id as the display speed for the power-flow animation; which meaning applies on your car is open | unverified |
 | 10 | `ID_BMSH_SOC_REMANING` | driver-facing SoC % (matches the cluster) | confirmed |
 | 25 | `ID_BATTERY_HEALTH` | % | confirmed |
@@ -149,7 +149,7 @@ Toggles: write 1 = on, 2 = off unless noted.
 | 153 | `ID_CAR_AUTO_HOLD` | write 1 = on, 2 = off; reads 1 or 2 = on, 0 = off | static |
 | 160 | `ID_CAR_STEER_WHEEL_HEAT` | steering wheel heating | unverified |
 | 168 | `ID_CAR_WINDOW_PROHIBIT` | window lock; write 1 toggles | unverified |
-| 177 | — | drive form: {0,1,5,7} = 2WD, {2,3,4,6} = 4WD | confirmed |
+| 177 | — | drive form: {0,1,5,7} = 2WD, {2,3,4,6} = 4WD (`DriveFormSpec`, `CarSignals.driveForm`) | confirmed |
 | 191 | `ID_CAR_CIR_ENA_STS` | — | unverified |
 | 195 | `ID_CAR_OPPOSITION_SWITCH` | — | unverified |
 | 201 | `ID_CAR_SPD_LIMIT_WARN_SET` | speed limit warning: `sendItemValues([1, 1])` on, `[2, 2]` off; a single-value write is ignored | unverified |
