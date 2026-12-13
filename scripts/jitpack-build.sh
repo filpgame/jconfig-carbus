@@ -13,6 +13,11 @@ deadline=$(( $(date +%s) + timeout_s ))
 while :; do
     status="$(curl -sS -m 120 "https://jitpack.io/api/builds/$repo/$version" 2>/dev/null \
         | jq -r '.status // empty' 2>/dev/null || true)"
+    if [ -z "$status" ] || [ "$status" = none ]; then
+        status="$(curl -sS -m 120 "https://jitpack.io/api/builds/$repo" 2>/dev/null \
+            | jq -r --arg v "$version" '.["com.github.filpgame"]["jconfig-carbus"][$v] // empty' \
+                2>/dev/null || true)"
+    fi
     if [ "$status" = "ok" ]; then
         echo "jitpack: build $version ok"
         break
