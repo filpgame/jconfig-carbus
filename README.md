@@ -137,6 +137,23 @@ JDK 21 and an Android SDK (`local.properties` with `sdk.dir=…`):
 The sample runs on an emulator with mocks by default; `-Pcarbus.mock=false` builds it for a
 head unit.
 
+## Release
+
+Versions are published on JitPack. To release one:
+
+1. Raise `VERSION_NAME` in `gradle.properties` and merge it into `main`.
+2. Tag that commit with `v` and the version, and push the tag:
+
+   ```bash
+   git tag -a v0.4.0 -m "0.4.0"
+   git push origin v0.4.0
+   ```
+
+The `release` workflow refuses a tag that is not `v` + `VERSION_NAME`, builds and tests, asks
+JitPack to build the version, waits until `carbus`, `vdbus-client` and `catalog` are served, and
+then creates the GitHub Release with the AAR and JAR files. Consumers use the version without the
+`v` (`0.4.0`).
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
