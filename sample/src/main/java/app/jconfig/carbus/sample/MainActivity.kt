@@ -11,6 +11,7 @@ import app.jconfig.carbus.carinfo.CarInfoProxy
 import app.jconfig.carbus.carinfo.Gear
 import app.jconfig.carbus.carinfo.TelemetryController
 import app.jconfig.carbus.catalog.CatalogRegistry
+import app.jconfig.carbus.catalog.EventVocabulary
 import app.jconfig.carbus.log.CarBusLog
 import app.jconfig.carbus.log.CarBusLogger
 import app.jconfig.carbus.mock.MockCarBus
@@ -20,7 +21,7 @@ import app.jconfig.carbus.vdbus.ConnectionState
 
 /**
  * Reads telemetry through CarInfoProxy, binds the `carlan` VDBus domain and lists the bundled
- * event catalog. Build with `-Pcarbus.mock=false` to talk to a real head unit.
+ * event catalog and vocabulary. Build with `-Pcarbus.mock=false` to talk to a real head unit.
  */
 class MainActivity : Activity() {
 
@@ -29,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var telemetry: TelemetryController
     private lateinit var events: CarEventClient
     private val catalog by lazy { CatalogRegistry.loadDefault() }
+    private val vocabulary by lazy { EventVocabulary.loadDefault() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +80,10 @@ class MainActivity : Activity() {
         catalog.domains().forEach { domain ->
             appendLine("  $domain: ${catalog.domain(domain).size}")
         }
+        appendLine(
+            "Vocabulary: ${vocabulary.allBands().size} id bands, " +
+                "${vocabulary.allValues().size} value constants"
+        )
         if (state == ConnectionState.FAILED) {
             appendLine()
             appendLine("'$DOMAIN' is FAILED: no vendor call is made on it.")

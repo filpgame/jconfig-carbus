@@ -42,7 +42,9 @@ timestamp). The id encodes its **domain** in the high 16 bits: `id >> 16` is the
 | cabin | `CABIN_LAN` | 17 | 1114113 | — |
 
 The full list is in [VDBus events](vdbus-events.md). The constants live in
-`com.desaysv.ivi.vdb.event.id.<domain>.VDEvent*` (`vdbus-client`).
+`com.desaysv.ivi.vdb.event.id.<domain>.VDEvent*` (`vdbus-client`). Each event class also marks
+where every functional group of its domain starts and stops, so an id the catalog does not name
+still falls in a named band ([Id bands](id-bands.md)).
 
 ### Binding a domain
 
@@ -79,7 +81,9 @@ There is no unsubscribe in this library.
 ### Payloads
 
 The payload is a `Bundle`. Common keys are in `VDKey`: `value`, `status`, `data`, `type`,
-`action`, `enable`, `info`. Scalar events usually carry `value` or `status`.
+`action`, `enable`, `info`. Scalar events usually carry `value` or `status`. What a number in a
+payload stands for, and a domain's own keys, are in its `VDValue*` class: see
+[Vocabulary](vocabulary.md).
 
 `CarEventClient` turns a payload into an `EventValue`: it reads `value`, then `status`, then
 the first scalar entry, and gives `IntValue`, `BoolValue` or `StringValue`. Any other shape is

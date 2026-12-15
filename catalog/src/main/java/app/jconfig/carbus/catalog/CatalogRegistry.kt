@@ -8,8 +8,9 @@ import java.nio.charset.StandardCharsets
 /**
  * In-memory index of every [CarEvent]. Pure JVM, no vendor classes.
  *
- * [loadDefault] reads the bundled `catalog.tsv` (domain, id, name, direction): 699 events in 19
- * domains. The catalog lists ids and names only; payload keys are not part of it.
+ * [loadDefault] reads the bundled `catalog.tsv` (domain, id, name, direction): 700 events in 19
+ * domains. The catalog lists ids and names only; what a value means, the payload keys and the
+ * band of a domain's id space an event falls in are in [EventVocabulary].
  */
 class CatalogRegistry {
 

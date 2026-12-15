@@ -166,6 +166,15 @@ val id = catalog.byName("PERF_VEHICLE_SPEED")?.id
 val carlanEvents = catalog.domain("carlan")
 ```
 
+Read a value or place an id with the vocabulary (see [Vocabulary](vocabulary.md)):
+
+```kotlin
+val vocabulary = EventVocabulary.loadDefault()
+vocabulary.band("carlan", 721708)?.name          // "NAVIGATION_MESSAGE"
+vocabulary.nameOf("media", "MediaType", 9)       // "FM"
+vocabulary.payloadKeys("cabin")["MSG_TYPE"]      // "msgType"
+```
+
 Every `CarEventClient` call contains `RuntimeException` and `LinkageError` and returns an
 `EventValue.Error` (or `null`, or nothing for `subscribe`), so you need no try/catch.
 
@@ -266,4 +275,4 @@ your own rules, do not add `allowoptimization` for those classes.
 ./gradlew :sample:assembleDebug -Pcarbus.mock=false     # for the head unit
 ```
 
-It shows CAR_INFO telemetry, the state of the `carlan` bind and the catalog counts.
+It shows CAR_INFO telemetry, the state of the `carlan` bind and the catalog and vocabulary counts.
