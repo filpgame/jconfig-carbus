@@ -48,7 +48,8 @@ name the car in the pull request.
 - `scripts/check-clean.sh` must pass.
 - Keep the `com.desaysv.*` package and class names in `vdbus-client` unchanged: the head unit
   unmarshals payloads by class name.
-- After editing `catalog.tsv`, run `python3 scripts/gen-event-docs.py` and commit the docs.
+- After editing `catalog.tsv`, `ranges.tsv` or `values.tsv`, run `python3 scripts/gen-event-docs.py`
+  and commit the docs.
 
 ## Installing on the car
 

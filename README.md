@@ -17,7 +17,7 @@ so other apps can use it.
 |---|---|
 | `vdbus-client` | The head unit's client API (`com.desaysv.ivi.*`): the `VDBus` binder client, `VDEvent`, the event-id constants of every domain, the Parcelable payload beans and the CAR_INFO `CarInfoProxy`. Keeps the vendor's class names on purpose: the head unit unmarshals payloads by class name. |
 | `carbus` | A Kotlin layer on top: `CarEventClient` (VDBus events with failure containment), `ConnectionManager` (shared, crash-safe domain binds), `CarInfoProxy` facade (CAR_INFO module/item reads and writes), documented item ids and decoders (climate, energy, range, driver assist), `CarMedia` (the head unit's own media sources), `ClusterMedia` and `ClusterNavigation` (the instrument cluster), and mocks for an emulator. |
-| `catalog` | Pure-JVM index of 699 VDBus events in 19 domains (`CatalogRegistry`). |
+| `catalog` | Pure-JVM index of 700 VDBus events in 19 domains (`CatalogRegistry`), and the vendor vocabulary beside it (`EventVocabulary`): the bands of each domain's id space and the value enums and payload keys. |
 | `sample` | A one-screen app that reads telemetry, binds a domain and lists the catalog. |
 
 ## Two ways to talk to the car
@@ -48,8 +48,8 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.filpgame.jconfig-carbus:carbus:0.3.0")
-    implementation("com.github.filpgame.jconfig-carbus:catalog:0.3.0")
+    implementation("com.github.filpgame.jconfig-carbus:carbus:0.4.0")
+    implementation("com.github.filpgame.jconfig-carbus:catalog:0.4.0")
 }
 ```
 
@@ -69,7 +69,7 @@ dependency does not pull in `vdbus-client` for you:
 
 ```kotlin
 dependencies {
-    implementation(files("libs/carbus-0.3.0.aar", "libs/vdbus-client-0.3.0.aar"))
+    implementation(files("libs/carbus-0.4.0.aar", "libs/vdbus-client-0.4.0.aar"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")  // carbus's own dependency
 }
 ```
@@ -114,7 +114,8 @@ More recipes in [Usage](docs/usage.md).
 - [Usage](docs/usage.md) — recipes for reads, writes, subscriptions and the emulator.
 - [Safety and pitfalls](docs/safety-and-pitfalls.md) — what crashes the app or misleads you.
 - [CAR_INFO items](docs/carinfo-items.md) — modules, item ids, encodings and how sure we are.
-- [VDBus events](docs/vdbus-events.md) — the 699 catalogued events, per domain.
+- [VDBus events](docs/vdbus-events.md) — the 700 catalogued events, per domain, with the band each falls in.
+- [Vocabulary](docs/vocabulary.md) — the [id bands](docs/id-bands.md) and the [value enums and payload keys](docs/values.md).
 - [Contributing](CONTRIBUTING.md) — how to confirm an id on your car.
 
 ## Tested hardware

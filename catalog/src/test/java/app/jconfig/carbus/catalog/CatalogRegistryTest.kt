@@ -47,10 +47,12 @@ class CatalogRegistryTest {
     }
 
     @Test
-    fun `given the bundled catalog, when counting, then 19 domains and 699 events`() {
+    fun `given the bundled catalog, when counting, then 19 domains and 700 events`() {
         val r = CatalogRegistry.loadDefault()
         assertThat(r.domains()).hasSize(19)
-        assertThat(r.all()).hasSize(699)
+        assertThat(r.all()).hasSize(700)
+        assertThat(r.domain("carstate")).hasSize(14)
+        assertThat(r.byId(196622)?.name).isEqualTo("SCREEN_BACKLIGHT_3_0")
     }
 
     @Test
