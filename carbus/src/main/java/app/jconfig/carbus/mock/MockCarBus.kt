@@ -5,6 +5,7 @@ import app.jconfig.carbus.carinfo.CabinTempSpec
 import app.jconfig.carbus.carinfo.CarBus
 import app.jconfig.carbus.carinfo.NewEnergyIds
 import app.jconfig.carbus.carinfo.VDEventCarInfo
+import app.jconfig.carbus.carinfo.platform.CarPlatform
 import com.desaysv.ivi.extra.project.carinfo.CarSettingID
 import com.desaysv.ivi.extra.project.carinfo.HvacID
 import com.desaysv.ivi.extra.project.carinfo.NewEnergyID
@@ -15,8 +16,14 @@ import com.desaysv.ivi.extra.project.carinfo.ReadOnlyID
  * models the read/write id aliases (cabin temp write 76 reads back on 10, passenger write 78 on 13, blower write reads
  * back on 12) and translates command codes into the status codes the real car reports back
  * (recirculation, auto hold, EPB, regeneration, battery hold).
+ *
+ * With [CarPlatform.T1J] it is a parked Jetour plug-in hybrid instead, on that platform's own
+ * items and encodings; read it through `CarProfile.of(CarPlatform.T1J)`.
  */
-class MockCarBus : CarBus {
+class MockCarBus @JvmOverloads constructor(
+    platform: CarPlatform = CarPlatform.T1EJ
+) : CarBus {
+    private val t1j = MockT1jState().takeIf { platform == CarPlatform.T1J }
     private val values = HashMap<Long, Int>().apply {
         put(
             key(VDEventCarInfo.MODULE_HVAC, HvacID.ID_AC_TEMPERATURE_DRIVER),
@@ -60,6 +67,7 @@ class MockCarBus : CarBus {
     private val listeners = mutableListOf<() -> Unit>()
 
     override fun sendItemValue(module: Int, id: Int, value: Int) {
+        if (t1j != null) return t1j.send(module, id, value)
         val itemKey = key(module, readAlias(id))
         if (module == VDEventCarInfo.MODULE_CAR_SETTING &&
             id == CarSettingID.ID_CAR_WINDOW_PROHIBIT
@@ -71,17 +79,24 @@ class MockCarBus : CarBus {
     }
 
     override fun sendItemValues(module: Int, id: Int, values: IntArray) {
+        if (t1j != null) return t1j.send(module, id, values)
         arrays[key(module, id)] = values.copyOf()
     }
 
-    override fun getItemValue(module: Int, id: Int): Int = values[key(module, id)] ?: 0
+    override fun getItemValue(module: Int, id: Int): Int =
+        if (t1j != null) {
+            t1j.read(module, id).firstOrNull() ?: 0
+        } else {
+            values[key(module, id)] ?: 0
+        }
 
     /**
      * The array written by [sendItemValues], else the scalar as a one-element array, as the car's
      * `VALUE` array holds a scalar item.
      */
     override fun getItemValues(module: Int, id: Int): IntArray =
-        arrays[key(module, id)]?.copyOf()
+        t1j?.read(module, id)
+            ?: arrays[key(module, id)]?.copyOf()
             ?: values[key(module, id)]?.let { intArrayOf(it) }
             ?: IntArray(0)
 

@@ -9,11 +9,38 @@ its own. Before a write:
 
 - Check the gear (`ReadOnlyID.ID_GEARBOX_STATE`, decode with `Gear`) and the speed
   (`READONLY_INFO / 0`) when the item moves something (sunroof, windows, EPB) or changes a
-  driving aid (ADAS items).
+  driving aid (ADAS items). On a Jetour that speed is not known to exist: use
+  `CarProfile.motionGate` (below).
 - Read the item back and compare against its **status** code, which can differ from the
   command code you wrote (see [CAR_INFO items](carinfo-items.md)).
 - Prefer items marked *confirmed on-car*. Unverified ids may address something else on your
   model.
+
+## A Jetour reuses the T1EJ's numbers
+
+Jetour head units (T1J, T1H, T1N) run the same protocol with other ids, and some numbers do
+something else there: `CAR_SETTING / 201`, the T1EJ's speed limit warning, recalls the driver's
+seat memory and **moves the seat**; `/ 203` and `/ 204` are seat motors. The full list is in
+[Platforms](platforms.md#same-number-another-meaning).
+
+**Upgrading the library does not protect an app by itself.** `CarInfoProxy` still sends whatever
+it is given, and the constants of the `carinfo` package are still the T1EJ's. An app that may run
+on a Jetour should:
+
+1. take every item, encoding and command from `CarProfile.current()`;
+2. wrap the bus once, `GuardedCarBus(CarInfoProxy)`, so a T1EJ number left behind is dropped and
+   logged instead of sent;
+3. gate on `CarProfile.motionGate`, never on `READONLY_INFO / 0`. The T1J has no known CAR_INFO
+   speed and an item a car lacks reads 0, so a "speed is 0" check **passes while driving**. The gate
+   reads the gear there: P or N. Neutral does not prove the car is still, so ask for P before
+   anything that moves a seat.
+
+The guard compares the item and the value with what the T1J is known to take. It cannot tell what
+the caller meant: the T1EJ's rapid heat, `HVAC / 91` = 1, is a valid T1J command that switches SYNC
+off, and it passes. It also passes everything on a T1EJ, and a Jetour whose build names none of its
+models is taken for one.
+
+None of the T1J numbers has been checked on a car yet.
 
 ## A wrong id reads 0
 
@@ -106,6 +133,9 @@ mode). Treat every catalogued event as unverified until you see it.
 runs. `READONLY_INFO / 74` (engine state) is the engine. On an EV the right check is
 power mode `== 4`; on a combustion car or a PHEV, engine state `== 1`. Neither PHEV case is
 fully confirmed on a car yet.
+
+A Jetour has no item 13: its power mode is `READONLY_INFO / 14`, with other values.
+`CarProfile.signals.powerState` reads the right one, and `AssistIds.ignitionOn` is for the T1EJ.
 
 ## Installing on the car
 

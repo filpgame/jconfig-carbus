@@ -3,6 +3,8 @@ plugins {
 }
 
 val useMock = providers.gradleProperty("carbus.mock").map { it.toBoolean() }.getOrElse(true)
+val mockPlatform = providers.gradleProperty("carbus.platform").map { it.uppercase() }.getOrElse("T1EJ")
+require(mockPlatform in setOf("T1EJ", "T1J")) { "carbus.platform must be t1ej or t1j, not $mockPlatform" }
 
 android {
     namespace = "app.jconfig.carbus.sample"
@@ -15,6 +17,7 @@ android {
         versionCode = 1
         versionName = providers.gradleProperty("VERSION_NAME").get()
         buildConfigField("boolean", "USE_MOCK", useMock.toString())
+        buildConfigField("String", "MOCK_PLATFORM", "\"$mockPlatform\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
