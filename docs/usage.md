@@ -3,6 +3,32 @@
 All snippets are Kotlin. Read [Safety and pitfalls](safety-and-pitfalls.md) before writing to
 a car.
 
+Item constants (`TelemetryIds`, `HvacID`…), `*Spec` decoders and `CarSignals` are the T1EJ's
+(Jaecoo, Tiggo, Omoda). For an app that may also run on a Jetour, start from the next section.
+
+## Support Jaecoo, Tiggo and Jetour
+
+```kotlin
+val profile = CarProfile.current()                       // from the build's name
+val bus: CarBus = GuardedCarBus(CarInfoProxy)            // drops T1EJ commands on a Jetour
+bus.init(applicationContext)                             // main thread
+
+val telemetry = TelemetryController(bus).read()          // follows the car
+val state = profile.signals.powerState.read(bus)
+val speed = CarSignals.observe(bus, profile.signals.gaugeSpeedKmh, periodMs = 200)   // null on a Jetour
+
+val fan = profile.fan
+bus.sendItemValue(fan.module, fan.writeItem, 4)          // fan.minLevel..fan.maxLevel
+
+if (profile.motionGate.isStationary(bus) == true) {
+    profile.mirrorFold.send(bus, on = true)
+}
+```
+
+`ToggleSpec.send` reads the state first and sends nothing when the control is already there. The
+tables, the seat and regeneration commands and the speed on a Jetour are in
+[Platforms](platforms.md).
+
 ## Logging
 
 ```kotlin
@@ -252,6 +278,7 @@ The mocks behave like a parked car:
 
 ```kotlin
 val bus: CarBus = MockCarBus()                                // seeded gear P, 22 °C, speed 0
+val jetour: CarBus = MockCarBus(CarPlatform.T1J)              // a Jetour, on its own items
 val events = CarEventClient(MockCarEventTransport())          // every domain CONNECTED
 val media: CarMedia = MockCarMedia()                          // a Bluetooth source with two tracks
 ```
@@ -272,7 +299,9 @@ your own rules, do not add `allowoptimization` for those classes.
 
 ```bash
 ./gradlew :sample:assembleDebug                         # mocks, runs on any emulator
+./gradlew :sample:assembleDebug -Pcarbus.platform=t1j   # mocks a Jetour
 ./gradlew :sample:assembleDebug -Pcarbus.mock=false     # for the head unit
 ```
 
-It shows CAR_INFO telemetry, the state of the `carlan` bind and the catalog and vocabulary counts.
+It shows CAR_INFO telemetry, the platform's signals, the state of the `carlan` bind and the catalog
+and vocabulary counts.

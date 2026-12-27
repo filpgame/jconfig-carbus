@@ -2,9 +2,9 @@ jconfig-carbus
 Copyright 2026 Felipe Rodrigues
 
 This product is not affiliated with, endorsed by or supported by Desay SV,
-Chery, Jaecoo or Omoda. "Desay SV", "Chery", "Jaecoo" and "Omoda" are
-trademarks of their respective owners and are used only to identify the
-hardware this library talks to.
+Chery, Jaecoo, Omoda or Jetour. "Desay SV", "Chery", "Jaecoo", "Omoda" and
+"Jetour" are trademarks of their respective owners and are used only to
+identify the hardware this library talks to.
 
 The Java sources under vdbus-client/src/main/java/com/desaysv/ mirror the
 client API that Desay SV's own head unit apps each bundle. The head unit

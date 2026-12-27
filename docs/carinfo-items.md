@@ -1,5 +1,8 @@
 # CAR_INFO items
 
+**These tables are the T1EJ's**: Jaecoo, Tiggo and Omoda. A Jetour (T1J) reuses several of these
+numbers for something else, and its tables are in [Platforms](platforms.md).
+
 Every value below is read with `CarBus.getItemValue(module, id)` (or `getItemValues` for
 arrays) and written with `sendItemValue(module, id, value)`. Module numbers are in
 `VDEventCarInfo`; vendor constant names are in `com.desaysv.ivi.extra.project.carinfo.*ID`.
