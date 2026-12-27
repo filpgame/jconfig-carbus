@@ -1,9 +1,11 @@
 package app.jconfig.carbus.carinfo
 
 import android.content.Context
+import app.jconfig.carbus.carinfo.platform.CarProfile
 
 /**
- * Telemetry items read through [CarInfoProxy].
+ * Telemetry items read through [CarInfoProxy], as the **T1EJ** numbers them. A Jetour keeps some
+ * of these and moves others: read through a [CarProfile] to follow the car.
  *
  * The raw VDBus `vehicle` domain is SELinux-blocked for `untrusted_app` and NPEs on
  * `carinfo/MODULE_*` subscribe, so battery, gear and power are polled here with
@@ -70,8 +72,8 @@ object TelemetryIds {
  * One telemetry snapshot. `null` means the read failed.
  *
  * @property gearCode the raw `ID_GEARBOX_STATE` code; decode it with [Gear.fromCode].
- * @property powerOn `ID_CAR_POWER_MODE != 0`. Only 4 (on) is confirmed on-car; an EV-aware
- *   ignition check should require `== 4`.
+ * @property powerOn on the T1EJ, `ID_CAR_POWER_MODE != 0`. Only 4 (on) is confirmed on-car; an
+ *   EV-aware ignition check should require `== 4`. On the T1J, whether the car is past accessory.
  */
 data class Telemetry(
     val batterySoc: Int? = null,
@@ -83,8 +85,14 @@ data class Telemetry(
     val driveMode: Int? = null
 )
 
-/** Reads [Telemetry] from a [CarBus]. Failures are contained by the bus; no try/catch here. */
-class TelemetryController(private val bus: CarBus) {
+/**
+ * Reads [Telemetry] from a [CarBus], on the items of [profile]'s platform (by default the one of
+ * the head unit the app runs on). Failures are contained by the bus; no try/catch here.
+ */
+class TelemetryController @JvmOverloads constructor(
+    private val bus: CarBus,
+    private val profile: CarProfile = CarProfile.current()
+) {
 
     /**
      * Must be called on the **main thread**. The vendor proxy binds CAR_INFO and delivers its
@@ -97,17 +105,5 @@ class TelemetryController(private val bus: CarBus) {
 
     fun isConnected(): Boolean = bus.isServiceConnected()
 
-    private fun read(module: Int, id: Int): Int? = bus.getItemValueOrNull(module, id)
-
-    fun read(): Telemetry = Telemetry(
-        batterySoc = read(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_BATTERY_SOC),
-        batteryHealth = read(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_BATTERY_HEALTH),
-        gearCode = read(TelemetryIds.MODULE_READONLY, TelemetryIds.ITEM_GEAR),
-        rangeKm = RangeCodec.fuelRangeKm(bus.getItemValues(TelemetryIds.MODULE_READONLY, TelemetryIds.ITEM_RANGE_KM)),
-        electricRangeKm = RangeCodec.electricRangeKm(
-            bus.getItemValues(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_ELECTRIC_RANGE_KM)
-        ),
-        powerOn = read(TelemetryIds.MODULE_READONLY, TelemetryIds.ITEM_POWER_MODE)?.let { it != 0 },
-        driveMode = read(TelemetryIds.MODULE_ENERGY, TelemetryIds.ITEM_DRIVE_MODE)
-    )
+    fun read(): Telemetry = profile.readTelemetry(bus)
 }

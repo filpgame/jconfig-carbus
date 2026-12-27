@@ -101,4 +101,15 @@ class CarSignalsTest {
                     cancelAndIgnoreRemainingEvents()
                 }
         }
+
+    @Test
+    fun `given a signal the platform lacks, when observed, then one null and it completes`() = runTest {
+        val untouched = mockk<CarBus>()
+        val missing: CarSignal<Int>? = null
+
+        CarSignals.observe(untouched, missing, periodMs = 100, StandardTestDispatcher(testScheduler)).test {
+            assertThat(awaitItem()).isNull()
+            awaitComplete()
+        }
+    }
 }
