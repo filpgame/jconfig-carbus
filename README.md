@@ -120,6 +120,7 @@ More recipes in [Usage](docs/usage.md).
 - [CAR_INFO items](docs/carinfo-items.md) — modules, item ids, encodings and how sure we are.
 - [VDBus events](docs/vdbus-events.md) — the 700 catalogued events, per domain, with the band each falls in.
 - [Vocabulary](docs/vocabulary.md) — the [id bands](docs/id-bands.md) and the [value enums and payload keys](docs/values.md).
+- [ADAS objects](docs/adas-objects.md) — experimental: where the ADAS controller's objects and lane markings go, their payload, and `AdasObjects`.
 - [Contributing](CONTRIBUTING.md) — how to confirm an id on your car.
 
 ## Tested hardware
